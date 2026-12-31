@@ -1,4 +1,5 @@
 import {createPoetryUI,subjectTabs} from './poetry-ui.js';
+import {createBackup,parseBackup,restoreBackup,backupSummary,downloadBackup,MAX_BACKUP_BYTES} from './backup.js';
 import {setupPWA} from './pwa.js';
 import {LAYOUTS,layoutId,switchLayout} from './practice-layout.js';
 import {GRADES,MODES,CONFIG,generateQuestions,gradeQuestions,formatTime} from './math.js';
@@ -175,7 +176,7 @@ function reviewRow(q,index){return `<div class="review-row ${q.correct?'correct'
 function getMistakes(){const last=new Map();for(const r of [...mathHistory()].reverse())for(const q of r.details){const key=`${r.grade}:${q.expression}`;if(q.correct)last.delete(key);else last.set(key,{...q,grade:r.grade,date:r.date});}return [...last.values()].reverse();}
 function renderHistory(isPoetry=false){
  const history=isPoetry?loadHistory().filter(r=>r.mode==='poetry'):mathHistory(),shown=historyGrade==='all'?history:history.filter(r=>r.grade===Number(historyGrade)),stars=history.reduce((n,r)=>n+r.stars,0);
- app.innerHTML=`${subjectTabs("history",isPoetry)}<section class="page-intro"><div><div class="eyebrow"><span></span> YOUR LITTLE ACHIEVEMENTS</div><h1>每一次探险，都有回响。</h1><p>留下练习的足迹，看见一点一点的进步。</p></div><div class="star-balance"><span>★</span><strong>${stars}</strong><small>收集的星星</small></div></section><section class="panel history-panel"><div class="panel-heading"><h2>探险记录 <small>· ${history.length} 次</small></h2><label class="filter-label">年级<select id="history-filter" aria-label="筛选历史年级"><option value="all">全部年级</option>${GRADES.map((g,i)=>`<option value="${i+1}" ${historyGrade===String(i+1)?'selected':''}>${g}年级</option>`).join('')}</select></label></div>${shown.length?`<div class="table-scroll"><table><thead><tr><th>探险时间 / 探险家</th><th>练习内容</th><th>正确率</th><th>用时</th><th>星星</th><th>成绩单</th></tr></thead><tbody>${shown.map(r=>`<tr><td><strong>${dateLabel(r.date)}</strong><small>${escapeHtml(r.name)}</small></td><td>${GRADES[r.grade-1]}年级 · ${isPoetry?"古诗词":displayMode(r.mode,r.grade)}<small>${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''} · 答对 ${r.correct} 题</small></td><td><span class="score-pill ${r.accuracy===100?'perfect':''}">${r.accuracy}%</span></td><td class="mono">${formatTime(r.elapsed)}</td><td class="mini-stars">${'★'.repeat(r.stars)}</td><td><button class="text-btn open-result" data-record="${escapeHtml(r.id)}">查看</button></td></tr>`).join('')}</tbody></table></div>`:emptyState('⚑',history.length?'这个年级还没有记录':'第一段探险，等你来写','完成一轮练习后，成绩和耗时会自动保存在这里。','出发去练习')}</section><p class="local-note">练习记录保存在此浏览器内。清理浏览器数据会移除记录。</p>`;
+ app.innerHTML=`${subjectTabs("history",isPoetry)}<section class="page-intro"><div><div class="eyebrow"><span></span> YOUR LITTLE ACHIEVEMENTS</div><h1>每一次探险，都有回响。</h1><p>留下练习的足迹，看见一点一点的进步。</p></div><div class="star-balance"><span>★</span><strong>${stars}</strong><small>收集的星星</small></div></section><section class="panel history-panel"><div class="panel-heading"><h2>探险记录 <small>· ${history.length} 次</small></h2><label class="filter-label">年级<select id="history-filter" aria-label="筛选历史年级"><option value="all">全部年级</option>${GRADES.map((g,i)=>`<option value="${i+1}" ${historyGrade===String(i+1)?'selected':''}>${g}年级</option>`).join('')}</select></label></div>${shown.length?`<div class="table-scroll"><table><thead><tr><th>探险时间 / 探险家</th><th>练习内容</th><th>正确率</th><th>用时</th><th>星星</th><th>成绩单</th></tr></thead><tbody>${shown.map(r=>`<tr><td><strong>${dateLabel(r.date)}</strong><small>${escapeHtml(r.name)}</small></td><td>${GRADES[r.grade-1]}年级 · ${isPoetry?"古诗词":displayMode(r.mode,r.grade)}<small>${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''} · 答对 ${r.correct} 题</small></td><td><span class="score-pill ${r.accuracy===100?'perfect':''}">${r.accuracy}%</span></td><td class="mono">${formatTime(r.elapsed)}</td><td class="mini-stars">${'★'.repeat(r.stars)}</td><td><button class="text-btn open-result" data-record="${escapeHtml(r.id)}">查看</button></td></tr>`).join('')}</tbody></table></div>`:emptyState('⚑',history.length?'这个年级还没有记录':'第一段探险，等你来写','完成一轮练习后，成绩和耗时会自动保存在这里。','出发去练习')}</section><p class="local-note">练习记录保存在此浏览器内。清理浏览器数据会移除记录，可在页脚「设备与存档」导出全部进度。</p>`;
  document.querySelector('#history-filter').onchange=e=>{historyGrade=e.target.value;renderHistory(isPoetry);};app.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{go('result',{id:b.dataset.record});});app.querySelector('.empty-start')?.addEventListener('click',()=>go(isPoetry?'poetry':'home'));
 }
 function emptyState(symbol,title,description,label){return `<div class="empty-state"><span>${symbol}</span><h2>${title}</h2><p>${description}</p><button class="primary empty-start">${label}</button></div>`;}
@@ -217,11 +218,46 @@ if(document.modelContext?.registerTool){const lifecycle=new AbortController();fo
  ]){try{Promise.resolve(document.modelContext.registerTool(tool,{signal:lifecycle.signal})).catch(()=>{});}catch{}}window.addEventListener('pagehide',()=>lifecycle.abort(),{once:true});}
 
 function openDeviceTools(){
+ // Leave the editor through its existing save guard before taking a snapshot.
+ if(view==='games'&&!go('home'))return;
  pauseClock();
+ poetryUI.save();
  const content=document.querySelector('#modal-content');
- content.innerHTML=`<h2>安装与离线</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。</p><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 75 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
+ content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 75 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
  modal.showModal();
+ const preview=content.querySelector('#import-preview');
+ const backupStatus=content.querySelector('#backup-status');
  content.querySelector('#close-device-tools').onclick=()=>modal.close();
+ content.querySelector('#export-save').onclick=()=>{try{downloadBackup(createBackup());backupStatus.textContent='已开始下载，请保留 JSON 文件。';}catch(error){backupStatus.textContent='无法导出存档。'+error.message;}};
+ let selection=0;
+ content.querySelector('#import-save').onchange=async event=>{
+  const current=++selection;
+  backupStatus.textContent='';
+  preview.replaceChildren();const file=event.target.files[0];event.target.value='';if(!file)return;
+  try{
+   if(file.size>MAX_BACKUP_BYTES)throw Error('存档文件过大，请选择 20 MB 以内的 JSON 文件。');
+   const text=await file.text();
+   if(current!==selection||!preview.isConnected)return;
+   const backup=parseBackup(text),summary=backupSummary(backup);
+   const drafts=[];
+   if(summary.math)drafts.push(`口算已答 ${summary.math.answered}/${summary.math.total} 题`);
+   if(summary.poetry)drafts.push(`古诗词第 ${summary.poetry.current} 题（共 ${summary.poetry.total} 题）`);
+   preview.innerHTML=`<div class="backup-preview"><strong>待导入：${summary.rounds} 次练习 · 累计获得 ${summary.fossils} 块化石</strong><p>${drafts.join('，')||'没有未完成的练习'}</p><p>导出时间：${escapeHtml(new Date(backup.exportedAt).toLocaleString('zh-CN'))}</p><p>此设备的全部记录将被替换。请先下载当前备份，确认文件已保存，再继续导入。</p><div class="device-actions"><button class="secondary" id="backup-before-import">下载当前备份</button><button class="primary" id="confirm-import" disabled>替换记录并导入</button></div><button class="text-btn" id="cancel-import">取消导入</button></div>`;
+   const confirm=preview.querySelector('#confirm-import');
+   preview.querySelector('#cancel-import').onclick=()=>preview.replaceChildren();
+   preview.querySelector('#backup-before-import').onclick=()=>{try{downloadBackup(createBackup());confirm.disabled=false;}catch(error){backupStatus.textContent='无法备份当前记录。'+error.message;}};
+   confirm.onclick=()=>{
+    try{
+     restoreBackup(backup);
+     // A pagehide save from the current round could overwrite the imported draft with the same ID.
+     session=null;
+     poetryUI.leave({saveDraft:false});
+     location.hash='#/home';
+     location.reload();
+    }catch(error){preview.textContent=error.message;}
+   };
+  }catch(error){if(current===selection)preview.textContent=error.message;}
+ };
  const offline=content.querySelector('#offline-status'),button=content.querySelector('#prepare-offline');
  offline.textContent=pwa.status();
  const repairButton=content.querySelector('#repair-images');

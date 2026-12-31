@@ -101,10 +101,16 @@ export function probabilities(count){
  return Object.fromEntries(Object.keys(RARITIES).map(key=>[key,low[1][key]+(high[1][key]-low[1][key])*ratio]));
 }
 export const intensity=round=>Array.isArray(round?.details)?round.details.filter(q=>typeof q.userAnswer==='string'&&q.userAnswer.trim()).length:0;
+// Backups may contain cards from retired decks. Check the saved draw independently of today's catalog.
+export function validDraw(d){
+ return typeof d?.roundId==='string'&&d.roundId.length>0&&d.roundId.length<=100&&
+  typeof d.cardId==='string'&&d.cardId.length>0&&typeof d.date==='string'&&Number.isFinite(Date.parse(d.date))&&
+  Number.isInteger(d.intensity)&&d.intensity>=0&&d.intensity<=60;
+}
 export function normalizeCollection(value){
  const draws=[],seen=new Set();
  for(const d of Array.isArray(value?.draws)?value.draws:[]){
-  if(!d||typeof d.roundId!=='string'||!d.roundId||d.roundId.length>100||seen.has(d.roundId)||!Object.hasOwn(CARD_BY_ID,d.cardId)||typeof d.date!=='string'||!Number.isFinite(Date.parse(d.date))||!Number.isInteger(d.intensity)||d.intensity<0||d.intensity>60)continue;
+  if(!validDraw(d)||seen.has(d.roundId)||!Object.hasOwn(CARD_BY_ID,d.cardId))continue;
   seen.add(d.roundId);draws.push({roundId:d.roundId,cardId:d.cardId,date:d.date,intensity:d.intensity});
  }
  return {version:1,selectedDeck:deckId(value?.selectedDeck),draws};

@@ -14,7 +14,7 @@ export const parts = ['头骨', '脊柱', '胸廓', '前肢', '后肢', '尾骨'
 export const count = (mask) => parts.filter((_, k) => mask & (1 << k)).length;
 export const full = (1 << parts.length) - 1;
 
-function isPiece(p) {
+export function isPiece(p) {
   return (
     p &&
     Number.isInteger(p.i) &&

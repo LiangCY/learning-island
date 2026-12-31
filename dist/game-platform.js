@@ -1,6 +1,7 @@
 import {validGameId,normalizeWallet,walletBalance,chargeWallet} from './game-wallet.js';
 const object=value=>value&&typeof value==='object'&&!Array.isArray(value)?value:{};
 const clone=value=>JSON.parse(JSON.stringify(value));
+export const GAME_SAVE_VERSION=3;
 
 export function createGameRegistry(definitions){
  const entries=new Map();
@@ -14,7 +15,7 @@ export function createGameRegistry(definitions){
 // The original storage key remains unchanged. Migration is saved with the next
 // successful transaction, so a failed write never partially moves a save.
 export function normalizePlatformState(value,history,registry){
- const modern=value?.version===3;
+ const modern=value?.version===GAME_SAVE_VERSION;
  const modules=Object.fromEntries(Object.entries(object(modern?value.modules:{})).filter(([id])=>validGameId(id)));
  let wallet=normalizeWallet(modern?value.wallet:{});
  for(const game of registry.list()){
@@ -25,7 +26,7 @@ export function normalizePlatformState(value,history,registry){
    for(const p of game.purchases?.(state)||[])wallet=chargeWallet(wallet,history,{...p,gameId:game.id});
   }
  }
- return {version:3,wallet,modules};
+ return {version:GAME_SAVE_VERSION,wallet,modules};
 }
 
 export function createGamePlatform({storage,history,registry,locks=globalThis.navigator?.locks}){

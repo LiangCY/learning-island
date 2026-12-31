@@ -18,6 +18,7 @@ import {
 } from '../dist/poetry.js';
 import { validHistoryRecord, validPoetrySession } from '../dist/storage.js';
 import { gradeQuestions, generateQuestions } from '../dist/math.js';
+import { createBackup, parseBackup, backupSummary } from '../dist/backup.js';
 import { gameRewards } from '../dist/game-wallet.js';
 import { coinRewards } from '../dist/habitat.js';
 import { growthFromHistory } from '../dist/companions.js';
@@ -200,7 +201,7 @@ test('拖动按插入位置移动，保留旧版已点选的句子，重新作�
   assert.equal(right.correct, 1);
   assert.deepEqual(poetryMistakes([right, wrong]), []);
 });
-test('多篇覆盖、错题重练、奖励和口算隔离', () => {
+test('多篇覆盖、错题重练、奖励、口算隔离和备份往返', () => {
   const qs = generatePoetry([9, 19, 40], 10);
   assert.equal(new Set(qs.map((q) => q.poemId)).size, 3);
   qs.forEach(check);
@@ -232,4 +233,18 @@ test('多篇覆盖、错题重练、奖励和口算隔离', () => {
   assert.equal(pendingTickets(installed, { draws: [] }).length, 1);
   const draft = { ...base, id: 'p2', index: 2, questions: qs, answers };
   assert.ok(validPoetrySession(draft));
+  const backup = createBackup({ getItem: () => null });
+  backup.data.history = installed;
+  assert.deepEqual(inventory(parseBackup(JSON.stringify(backup)).data.history), inventory(installed));
+  backup.data['poetry-session'] = draft;
+  assert.deepEqual(backupSummary(parseBackup(JSON.stringify(backup))), {
+    rounds: 2,
+    fossils: 1,
+    math: null,
+    poetry: { current: 3, total: 10 },
+  });
+  draft.index = -1;
+  assert.throws(() => parseBackup(JSON.stringify(backup)), /古诗词/);
+  delete backup.data['poetry-session'];
+  assert.equal(parseBackup(JSON.stringify(backup)).data['poetry-session'], null);
 });

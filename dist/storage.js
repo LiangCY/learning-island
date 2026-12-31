@@ -1,6 +1,6 @@
 import {validPoetryQuestion,library} from './poetry.js';
 import {layoutId,pageSize} from './practice-layout.js';
-const PREFIX='math-island-v1:';
+export const PREFIX='math-island-v1:';
 let reported=false;
 export const storage={
  read(key,fallback){try{const raw=localStorage.getItem(PREFIX+key);return raw===null?fallback:JSON.parse(raw);}catch{return fallback;}},

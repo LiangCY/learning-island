@@ -266,8 +266,8 @@ export function createPoetryUI({
     started = now;
     if (loadPoetrySession()?.id === session.id) storage.write('poetry-session', session);
   }
-  function leave() {
-    save();
+  function leave({ saveDraft = true } = {}) {
+    if (saveDraft) save();
     session = null;
   }
   window.addEventListener('pagehide', save);
@@ -411,5 +411,5 @@ export function createPoetryUI({
             .map(mixOptions),
         );
   }
-  return { open, leave, mistakes, result };
+  return { open, leave, save, mistakes, result };
 }
