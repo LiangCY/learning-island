@@ -50,6 +50,38 @@ try {
           return width && x > 0 && y > 0 && x < innerWidth && y < innerHeight;
         }).length > 10
     );
+  // A slow unrelated image must not leave every cabin stacked in the hub.
+  const cold = await context.newPage();
+  let unblock;
+  const held = new Promise((resolve) => {
+    unblock = resolve;
+  });
+  await cold.route('**/slow-image.png', async (r) => {
+    await held;
+    await r.abort();
+  });
+  await cold.addInitScript(() => {
+    const image = new Image();
+    image.src = './slow-image.png';
+    window.pendingImage = image;
+  });
+  await cold.goto(url + '#/games?game=park', { waitUntil: 'domcontentloaded' });
+  await cold.locator('.cabin').first().waitFor();
+  const cabinPositions = () =>
+    cold.locator('.cabin').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return [Math.round(rect.x), Math.round(rect.y)];
+      })
+    );
+  const firstFrame = await cabinPositions();
+  assert.equal(new Set(firstFrame.map(String)).size, 9);
+  await cold.waitForTimeout(510);
+  assert.notDeepEqual(await cabinPositions(), firstFrame);
+  assert.notEqual(await cold.evaluate(() => document.readyState), 'complete');
+  unblock();
+  await cold.close();
+  console.log('PASS wheel positioned and running before load');
   await goto();
   await page.locator('.building').first().waitFor();
   assert.equal(await page.locator('.building').count(), 5);

@@ -337,7 +337,7 @@ test('小小游乐园 · 所有模型和地块对齐，只有五种设施和围�
     assert.equal(nextFrame.width, frame.width, id);
     assert.equal(nextFrame.height - nextFrame.anchor, frame.height - frame.anchor, id);
     if (id !== 'fence') assert.ok(nextFrame.height > frame.height, id);
-    if (id === 'wheel') assert.equal(result.match(/<animateMotion/g).length, 12);
+    if (id === 'wheel') assert.equal(result.match(/class="back cabin"/g).length, 12);
     if (id === 'tower') assert.equal(result.match(/class="tower-drop"/g).length, 2);
     if (id === 'carousel') assert.equal(result.match(/class="bob"/g).length, 6);
     if (id === 'pool') assert.match(result, /<animateMotion/);

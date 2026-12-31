@@ -874,11 +874,24 @@ function ferris(up) {
   const plane = (body) => `<g transform="matrix(.85 .515 0 1 0 0)">${body}</g>`;
   const rim = (radius, stroke, size) =>
     oval(0, 0, radius, radius, 'none', `stroke="${stroke}" stroke-width="${size}"`);
-  const orbit =
-    each(64, (i) => {
-      const t = (i * Math.PI) / 32;
-      return (i ? 'L' : 'M') + 0.85 * R * Math.sin(t) + ' ' + R * (0.515 * Math.sin(t) - Math.cos(t));
-    }) + 'Z';
+  // Give every cabin a real position even before SVG animations start.
+  // Counter-rotate the car and undo the wheel's projection so riders stay upright.
+  const cabins = each(n, (i) => {
+    const angle = (i * 2 * Math.PI) / n;
+    const car =
+      line('M0 -3V4', navy, 2) +
+      r(-12, 3, 24, 20, 6, cream, `stroke="${navy}" stroke-width="1.5"`) +
+      g(0, 13, 0.31, pet(i % 5, true)) +
+      r(-14, 1, 28, 5, 2, colors[i % 6]) +
+      r(-13, 15, 26, 9, 4, colors[i % 6]) +
+      star(0, 19, 0.32, cream);
+    return g(
+      R * Math.sin(angle),
+      -R * Math.cos(angle),
+      1,
+      `<g class="back cabin"><g transform="matrix(${1 / 0.85} ${-0.515 / 0.85} 0 1 0 0)">${car}</g></g>`
+    );
+  });
   const legs = (v, tint) =>
     [0.53, 2.47]
       .map(
@@ -924,21 +937,7 @@ function ferris(up) {
             star(5, -6, 1.14, cream)
         : oval(0, 0, 15, 15, c) + star(0, 0, 0.92, cream)
     ) +
-    hub(
-      each(n, (i) =>
-        moving(
-          orbit,
-          36,
-          line('M0 -3V4', navy, 2) +
-            r(-12, 3, 24, 20, 6, cream, `stroke="${navy}" stroke-width="1.5"`) +
-            g(0, 13, 0.31, pet(i % 5, true)) +
-            r(-14, 1, 28, 5, 2, colors[i % 6]) +
-            r(-13, 15, 26, 9, 4, colors[i % 6]) +
-            star(0, 19, 0.32, cream),
-          (i * 36) / n
-        )
-      )
-    )
+    hub(plane(`<g class="spin" style="--speed:36s">${cabins}</g>`))
   );
 }
 function royalCarousel() {

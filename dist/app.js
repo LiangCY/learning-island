@@ -187,8 +187,17 @@ function renderMistakes(){
  app.querySelectorAll('[data-retry-grade]').forEach(b=>b.onclick=()=>{const g=+b.dataset.retryGrade;startPractice(groups.get(g).slice(0,60).map(({userAnswer,correct,grade,date,...q})=>q),g);});app.querySelector('.empty-start')?.addEventListener('click',()=>go('home'));
 }
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const box=document.createElement('div');box.className='confetti';box.setAttribute('aria-hidden','true');box.innerHTML=Array.from({length:35},(_,i)=>`<i style="--x:${Math.random()*100}%;--delay:${Math.random()*.4}s;--rotate:${Math.random()*360}deg;background:${['#ffda76','#12796b','#ed8b42','#88bda2'][i%4]}"></i>`).join('');document.body.append(box);setTimeout(()=>box.remove(),2600);}
-const reportPets=Object.fromEntries([...new Set(Object.values(COMPANION_ART).flatMap(art=>art.frames.map(f=>f.src||art.src)))].map(src=>{const image=new Image();image.src=src;return [src,image];}));
-function reportPet(r){const art=COMPANION_ART[petId(r.petId)],frame=art.frames[Math.max(0,Math.min(3,(r.growth?.level||1)-1))];return reportPets[frame.src||art.src];}
+// Loading every companion at startup delays window.load and SVG animations on a slow connection.
+const reportPets=new Map();
+function reportPet(r){
+ const art=COMPANION_ART[petId(r.petId)],frame=art.frames[Math.max(0,Math.min(3,(r.growth?.level||1)-1))],src=frame.src||art.src;
+ if(!reportPets.has(src)){
+  const image=new Image();
+  image.src=src;
+  reportPets.set(src,image);
+ }
+ return reportPets.get(src);
+}
 let reportCache=new Map();
 function createReport(r){
  if(reportCache.has(r.id))return reportCache.get(r.id);
