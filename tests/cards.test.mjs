@@ -12,7 +12,7 @@ test('罗小黑只收录两部电影角色；已移除的卡组和旧卡片安�
  const sources=JSON.parse(readFileSync(new URL('../docs/asset-sources/luo.json',import.meta.url)));
  for(const c of CARDS.filter(c=>c.deck==='luo')){
   const key=c.id.slice(4);assert.match(sources.images[key],/^https:\/\/luoxiaohei-movie\.com\/(1st|2nd)\//);
-  const [x,y,w,h,W,H]=c.artWindow,png=readFileSync(new URL('../dist'+c.art,import.meta.url));
+  const [x,y,w,h,W,H]=c.artWindow,png=readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)));
   assert.equal(png.readUInt32BE(16),W);assert.equal(png.readUInt32BE(20),H);assert.ok(w>0&&h>0&&x>=0&&y>=0&&x+w<=W&&y+h<=H);
  }
  const prior={roundId:'prior',cardId:'zootopia-judy',date,intensity:20};
@@ -23,7 +23,7 @@ test('超级飞侠16张卡均使用本地透明去圆底角色图，且旧收藏
  const sources=JSON.parse(readFileSync(new URL('../docs/asset-sources/superwings.json',import.meta.url)));
  const wings=CARDS.filter(c=>c.deck==='superwings');assert.equal(wings.length,16);
  assert.equal(normalizeCollection({selectedDeck:'superwings',draws:[]}).selectedDeck,'superwings');
- for(const c of wings){const key=c.id.slice('superwings-'.length),image=readFileSync(new URL('../dist'+c.art,import.meta.url));assert.equal(sources.images[key],`https://www.superwings.es/img/superwing_${key}.png`);assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(image.readUInt32BE(16)>=320);assert.ok(image.readUInt32BE(20)>=320);assert.equal(image.readUInt8(25),6);assert.ok(c.art.endsWith('-cutout.png'));assert.ok(image.length>10000);}
+ for(const c of wings){const key=c.id.slice('superwings-'.length),image=readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)));assert.equal(sources.images[key],`https://www.superwings.es/img/superwing_${key}.png`);assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(image.readUInt32BE(16)>=320);assert.ok(image.readUInt32BE(20)>=320);assert.equal(image.readUInt8(25),6);assert.ok(c.art.endsWith('-cutout.png'));assert.ok(image.length>10000);}
 });
 test('帮帮龙卡组使用透明4×4图集，16位成员和已移除卡组均可安全抽卡',()=>{
  const cards=CARDS.filter(c=>c.deck==='bangbang'),deck=DECKS.bangbang;
@@ -40,7 +40,7 @@ test('八套卡组各16张，有独立介绍和图片，只有R/SR/SSR三档',()
   assert.deepEqual(['R','SR','SSR'].map(r=>cards.filter(c=>c.rarity===r).length),[8,5,3]);
   for(const [index,c] of cards.entries()){
    assert.equal(c.index,index);assert.equal(CARD_BY_ID[c.id],c);assert.ok(c.name&&c.english&&c.title&&c.intro.length>=28);
-   const png=readFileSync(new URL('../dist'+(c.art||deck.atlas),import.meta.url));
+   const png=readFileSync(new URL(c.art||deck.atlas,new URL('../dist/',import.meta.url)));
    if(c.art?.endsWith('.jpg')){assert.equal(png.subarray(0,3).toString('hex'),'ffd8ff');assert.ok(png.length>10000);}else assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
    if(deck.atlas){assert.equal(png.readUInt32BE(16),deck.size);assert.equal(png.readUInt32BE(20),deck.size);const [y,h]=deck.rows[Math.floor(index/4)];assert.ok(y>=0&&y+h<=deck.size);if(deck.cells){const [x,cy,w,ch]=deck.cells[index];assert.ok(x>=0&&cy>=0&&x+w<=deck.size&&cy+ch<=deck.size);assert.match(deck.clips[index],/^polygon\(/);const percentages=[...deck.clips[index].matchAll(/([\d.]+)%/g)].map(m=>Number(m[1]));assert.ok(percentages.length>=6&&percentages.length%2===0&&percentages.every(n=>Number.isFinite(n)&&n>=0&&n<=100));}}
   }

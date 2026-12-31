@@ -201,10 +201,10 @@ function createReport(r){
 }
 const localReports=new Map();
 const localReportSupport=['localhost','127.0.0.1','[::1]'].includes(location.hostname)
- ?fetch('/api/health').then(r=>r.ok?r.json():null).then(data=>data?.app==='math-island').catch(()=>false)
+ ?fetch('./api/health').then(r=>r.ok?r.json():null).then(data=>data?.app==='math-island').catch(()=>false)
  :Promise.resolve(false);
 function reportFilename(r){return `学习探险岛-${r.name}-${r.date.slice(0,10)}-${r.accuracy}分.png`;}
-function saveLocalReport(r){if(localReports.has(r.id))return localReports.get(r.id);const pending=fetch('/api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,image:createReport(r)})}).then(async response=>{if(!response.ok)throw new Error('保存图片失败');return (await response.json()).url;}).catch(error=>{localReports.delete(r.id);throw error;});localReports.set(r.id,pending);return pending;}
+function saveLocalReport(r){if(localReports.has(r.id))return localReports.get(r.id);const pending=fetch('./api/reports',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:r.id,image:createReport(r)})}).then(async response=>{if(!response.ok)throw new Error('保存图片失败');return (await response.json()).url;}).catch(error=>{localReports.delete(r.id);throw error;});localReports.set(r.id,pending);return pending;}
 setInterval(()=>{if(session&&view==='practice'&&!session.paused){document.querySelector('#timer').textContent=formatTime(elapsed());checkpoint();}},1000);
 window.addEventListener('pagehide',pauseClock);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&view==='practice'&&session){pauseClock();renderPractice();}});

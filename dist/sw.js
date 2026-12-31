@@ -1,6 +1,11 @@
-importScripts('/offline-manifest.js');
-const CACHE='learning-island-'+self.OFFLINE_MANIFEST.revision;
-const {shell,assets}=self.OFFLINE_MANIFEST;
+importScripts('./offline-manifest.js');
+const scope=self.registration.scope;
+// Cache Storage is shared across the origin. Only the root owns the legacy prefix.
+const prefix=new URL(scope).pathname==='/'?'learning-island-':'learning-island:'+scope+':';
+const CACHE=prefix+self.OFFLINE_MANIFEST.revision;
+const scopedPaths=paths=>paths.map(path=>new URL(path,scope).pathname);
+const shell=scopedPaths(self.OFFLINE_MANIFEST.shell);
+const assets=scopedPaths(self.OFFLINE_MANIFEST.assets);
 const allowed=new Set([...shell,...assets]);
 const images=new Set(assets);
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -29,7 +34,7 @@ self.addEventListener('install',event=>{
  // Keep the current app running until its windows close before activating updates.
 });
 self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('learning-island-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+ event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(prefix)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);

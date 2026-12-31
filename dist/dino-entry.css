@@ -53,7 +53,7 @@
   height: 80px;
   flex: none;
   border-radius: 50%;
-  background: url(/assets/dino/portraits.png) 0 0/400% 200%;
+  background: url(./assets/dino/portraits.png) 0 0/400% 200%;
   box-shadow:
     0 0 0 4px #fff9e9,
     0 3px 12px #76442235;

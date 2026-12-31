@@ -200,7 +200,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url('/poetry-hills.svg') center bottom/100% auto no-repeat;
+  background: url('./poetry-hills.svg') center bottom/100% auto no-repeat;
 }
 .pv-book {
   font-size: 13px;

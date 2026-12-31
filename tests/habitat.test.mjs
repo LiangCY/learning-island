@@ -51,7 +51,7 @@ test('心愿单与收集印章在购买换装后更新并持久化',()=>{
 test('四位伙伴各有四个不同的完整图像窗口，佩戴配饰在渲染图层显示',()=>{
  for(const [id,art] of Object.entries(COMPANION_ART)){
   assert.equal(art.frames.length,4);assert.equal(new Set(art.frames.map(f=>JSON.stringify(f.window))).size,4);
-  for(const f of art.frames){const png=readFileSync(new URL('../dist'+(f.src||art.src),import.meta.url));const [x,y,w,h,W,H]=f.window;assert.equal(png.readUInt32BE(16),W);assert.equal(png.readUInt32BE(20),H);assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);}
+  for(const f of art.frames){const png=readFileSync(new URL(f.src||art.src,new URL('../dist/',import.meta.url)));const [x,y,w,h,W,H]=f.window;assert.equal(png.readUInt32BE(16),W);assert.equal(png.readUInt32BE(20),H);assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);}
   const html=companionArt(id,4,{head:'head-flower',neck:'neck-sage',charm:'charm-star'});assert.match(html,/level-4/);for(const slot of ['head','neck','charm'])assert.ok(html.includes('wear-'+slot));
  }
  assert.equal(ITEMS.length,new Set(ITEMS.map(i=>i.id)).size);assert.equal(Object.keys(ROOMS).length,4);

@@ -10,7 +10,7 @@ export function decorArt(kind,item){
  if(item.slot==='tank')return `<span class="equipment-art miniature-tank ${item.id}" style="${tankStyle(item.id)}"><span></span><i>◌</i></span>`;
  if(item.slot==='light')return `<span class="equipment-art miniature-light ${item.id}"><span></span><i></i></span>`;
  const [x,y,w,h,W,H]=PLAYGROUND_ART[item.atlas||kind][item.index];
- return `<span class="decor-sprite" style="aspect-ratio:${w}/${h}"><img draggable="false" alt="" src="/assets/playgrounds/${item.atlas||kind}-atlas.png" style="width:${W/w*100}%;height:${H/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%"></span>`;
+ return `<span class="decor-sprite" style="aspect-ratio:${w}/${h}"><img draggable="false" alt="" src="./assets/playgrounds/${item.atlas||kind}-atlas.png" style="width:${W/w*100}%;height:${H/h*100}%;left:${-x/w*100}%;top:${-y/h*100}%"></span>`;
 }
 export function decorSceneObjects(kind,state,selected,editing,preview=false){
  return state.objects.map((object,index)=>{

@@ -123,7 +123,7 @@ for(const i of AQUARIUM_ITEMS){
  if(i.fish&&!i.motion)i.motion=['clownfish','tetra','guppy'].includes(i.id)?'dart':i.id==='seahorse'?'float':i.id==='shrimp'?'bottom':'glide';
 }
 export const DECOR_GAMES={
- garden:{id:'garden',name:'花园小园丁',english:'THE LITTLE GARDEN',tagline:'种一片花，留一处慢慢长大的风景。',sceneName:'我的秘密花园',items:GARDEN_ITEMS,categories:['全部','花卉','树木','绿植','庭院','小径','摆件'],background:'/assets/playgrounds/garden-background.png',defaults:[['apple',21,53],['bench',66,58],['daisy',32,67],['daisy',41,78],['shrub',82,56],['shrub',86,65],['stones',54,75],['stones',62,85]],max:48},
- aquarium:{id:'aquarium',name:'欢乐水族馆',english:'A LITTLE OCEAN',tagline:'让一片小小的海，住进你的日常。',sceneName:'我的玻璃海洋',items:AQUARIUM_ITEMS,categories:['全部','游鱼','海底伙伴','水草','造景','鱼缸','灯光'],background:'/assets/playgrounds/aquarium-background.png',defaults:[['ribbon',15,89],['ribbon',22,90],['anubias',78,91],['anubias',87,93],['driftwood',52,91],['goldfish',36,42],['tetra',66,33],['tetra',54,56]],max:48}
+ garden:{id:'garden',name:'花园小园丁',english:'THE LITTLE GARDEN',tagline:'种一片花，留一处慢慢长大的风景。',sceneName:'我的秘密花园',items:GARDEN_ITEMS,categories:['全部','花卉','树木','绿植','庭院','小径','摆件'],background:'./assets/playgrounds/garden-background.png',defaults:[['apple',21,53],['bench',66,58],['daisy',32,67],['daisy',41,78],['shrub',82,56],['shrub',86,65],['stones',54,75],['stones',62,85]],max:48},
+ aquarium:{id:'aquarium',name:'欢乐水族馆',english:'A LITTLE OCEAN',tagline:'让一片小小的海，住进你的日常。',sceneName:'我的玻璃海洋',items:AQUARIUM_ITEMS,categories:['全部','游鱼','海底伙伴','水草','造景','鱼缸','灯光'],background:'./assets/playgrounds/aquarium-background.png',defaults:[['ribbon',15,89],['ribbon',22,90],['anubias',78,91],['anubias',87,93],['driftwood',52,91],['goldfish',36,42],['tetra',66,33],['tetra',54,56]],max:48}
 };
 for(const config of Object.values(DECOR_GAMES))config.byId=Object.fromEntries(config.items.map(i=>[i.id,i]));

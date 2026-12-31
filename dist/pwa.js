@@ -1,7 +1,7 @@
 export function setupPWA(){
  let registration=null,error='',job=null;
  const supported=window.isSecureContext&&'serviceWorker' in navigator;
- const ready=supported?navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(value=>{registration=value;return navigator.serviceWorker.ready;}).catch(()=>{error='离线准备未能启动，请联网后重新打开应用。';return null;}):Promise.resolve(null);
+ const ready=supported?navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(async value=>{registration=value;await navigator.serviceWorker.ready;return value;}).catch(()=>{error='离线准备未能启动，请联网后重新打开应用。';return null;}):Promise.resolve(null);
  return {
   status:()=>!supported?'当前环境不支持离线缓存，请使用支持离线功能的浏览器打开 HTTPS 地址。':error|| (registration?.waiting?'新版已准备好，关闭所有应用窗口后重新打开即可更新。':'请保持联网，点下方按钮准备全部素材。'),
   prepare(onProgress,{repair=false}={}){

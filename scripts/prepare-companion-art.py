@@ -32,12 +32,12 @@ for id in ['fox','rabbit','panda','cat']:
  frames=frames_for(target,4)
  # The guardian rests in a grounded standing pose from the original atlas.
  guardian=frames_for(root/f'dist/assets/companions/{id}-v2.png',6)[5]
- guardian['src']=f'/assets/companions/{id}-v2.png'
+ guardian['src']=f'./assets/companions/{id}-v2.png'
  if id!='fox':
   row=['rabbit','panda','cat'].index(id)
   frames[:3]=species[row*3:row*3+3]
-  for frame in frames[:3]:frame['src']='/assets/companions/species-poses-v4.png'
+  for frame in frames[:3]:frame['src']='./assets/companions/species-poses-v4.png'
  frames[3]=guardian
- output[id]={'src':f'/assets/companions/{id}-v3.png','frames':frames}
+ output[id]={'src':f'./assets/companions/{id}-v3.png','frames':frames}
  print(id,[f['window'][:4] for f in frames])
 (root/'dist/companion-art-data.js').write_text('// Read-only alpha analysis; source PNGs are unchanged.\nexport const COMPANION_ART='+json.dumps(output,separators=(',',':'))+';\n')

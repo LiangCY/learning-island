@@ -15,9 +15,11 @@ npm run package:site
 npm test
 ```
 
-将 **`outputs/site/` 的内容作为网站根目录**发布。使用 Git 集成时，构建命令填 `npm run package:site`，输出目录填 `outputs/site`。无需上传 `screenshots/`、`work/`、`outputs/`、`log/` 或其他本机目录。
+将 **`outputs/site/` 的内容**发布到网站根目录或子目录。用 ZIP 上传时，确保 `index.html` 位于压缩包顶层。使用 Git 集成时，构建命令填 `npm run package:site`，输出目录填 `outputs/site`。无需上传 `screenshots/`、`work/`、`outputs/`、`log/` 或其他本机目录。
 
-当前页面、模块和素材路径都从 `/` 开始，适合 `https://example.com/` 或托管平台提供的根域名。不要直接发布到 `https://example.com/learning-island/` 这种子目录。GitHub 项目 Pages 默认是子目录，需要额外改造路径；根域名静态托管更直接。
+同一份文件可以发布到 `https://example.com/`、`https://example.com/learning-island/` 或更深的目录。子目录地址要以 `/` 结尾。请让服务器将 `/learning-island` 重定向到 `/learning-island/`，也可以直接打开 `/learning-island/index.html`。页面切换使用 `#/home` 等片段，无需配置路由重写。
+
+请确认入口目录下的 `app.js`、`sw.js` 和 `manifest.webmanifest` 可访问，且托管平台允许注册 Service Worker。各目录的离线缓存分别管理，同一浏览器里同源的不同目录共享存档。换域名或端口之前请先导出存档。
 
 静态部署无需 `/api/reports`。成绩单在设备上生成、预览和下载 PNG；本机运行时原来的自动截图保存接口仍保留。
 

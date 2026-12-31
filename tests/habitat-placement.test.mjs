@@ -46,7 +46,7 @@ test('地毯在宽屏最不利比例下仍完全贴在地面：上边不越过�
 });
 test('所有可移动商品与配饰都有同风格透明素材，每件商品的精确窗口对应源PNG尺寸，无方形占位图',()=>{
  const goods=ITEMS.filter(i=>!['wall','floor'].includes(i.category));assert.equal(Object.keys(FURNITURE_ART).length,goods.length);
- for(const i of goods){const f=FURNITURE_ART[i.id];assert.ok(f,i.id);const bytes=readFileSync(new URL('../dist'+f.src,import.meta.url));const [x,y,w,h,W,H]=f.window;assert.equal(bytes.readUInt32BE(16),W);assert.equal(bytes.readUInt32BE(20),H);assert.equal(bytes[25],6,'PNG must carry alpha');assert.ok(x>=0&&y>=0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);assert.match(itemArt(i),/furniture-sprite/);}
+ for(const i of goods){const f=FURNITURE_ART[i.id];assert.ok(f,i.id);const bytes=readFileSync(new URL(f.src,new URL('../dist/',import.meta.url)));const [x,y,w,h,W,H]=f.window;assert.equal(bytes.readUInt32BE(16),W);assert.equal(bytes.readUInt32BE(20),H);assert.equal(bytes[25],6,'PNG must carry alpha');assert.ok(x>=0&&y>=0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);assert.match(itemArt(i),/furniture-sprite/);}
  assert.equal(new Set(goods.map(i=>JSON.stringify([FURNITURE_ART[i.id].src,FURNITURE_ART[i.id].window]))).size,goods.length);
 });
 test('四个房间都有专属商品；伙伴具名且保持原有稳定ID',()=>{
