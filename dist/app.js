@@ -220,12 +220,13 @@ if(document.modelContext?.registerTool){const lifecycle=new AbortController();fo
 
 function openDeviceTools(){
  // Leave the editor through its existing save guard before taking a snapshot.
- if(view==='games'&&!go('home'))return;
+ if(view==='games'&&gamesUI.routeParams().game&&!go('home'))return;
  pauseClock();
  poetryUI.save();
  const content=document.querySelector('#modal-content');
- content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 75 MB）</button><button class="secondary" id="check-update">检查更新</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
+ content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section" id="version-panel"><h3>应用更新</h3><dl><dt>应用版本</dt><dd id="app-version"></dd><dt>更新状态</dt><dd id="update-status" role="status"></dd><dt>最近检查</dt><dd id="last-check"></dd></dl><div class="version-actions"><button class="secondary" id="check-update">检查更新</button><details><summary>查看更新内容</summary><ul></ul></details></div></section><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 90 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
  modal.showModal();
+ modal.scrollTop=0;
  const preview=content.querySelector('#import-preview');
  const backupStatus=content.querySelector('#backup-status');
  content.querySelector('#close-device-tools').onclick=()=>modal.close();
@@ -260,22 +261,15 @@ function openDeviceTools(){
   }catch(error){if(current===selection)preview.textContent=error.message;}
  };
  const offline=content.querySelector('#offline-status'),button=content.querySelector('#prepare-offline');
- offline.textContent=pwa.status();
+ const canPrepare=pwa.mount(content.querySelector('#version-panel'),modal);
+ button.closest('section').hidden=!canPrepare;
  const repairButton=content.querySelector('#repair-images');
- const check=content.querySelector('#check-update');
- check.onclick=async()=>{
-  check.disabled=true;
-  offline.textContent='正在检查更新…';
-  const result=await pwa.check();
-  if(!button.disabled)offline.textContent=result;
-  check.disabled=false;
- };
  async function prepareImages(repair){
-  button.disabled=true;repairButton.disabled=true;check.disabled=true;
+  button.disabled=true;repairButton.disabled=true;
   try{
    await pwa.prepare(message=>{offline.textContent=message;},{repair});
    if(repair){offline.textContent='图片缓存已修复，请关闭此窗口后重新打开页面。记录已保留。';}
-  }catch(error){offline.textContent=error.message;}finally{button.disabled=false;repairButton.disabled=false;check.disabled=false;}
+  }catch(error){offline.textContent=error.message;}finally{button.disabled=false;repairButton.disabled=false;}
  }
  button.onclick=()=>prepareImages(false);
  repairButton.onclick=()=>prepareImages(true);

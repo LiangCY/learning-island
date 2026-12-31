@@ -23,7 +23,8 @@ export async function offlineManifest(){
  hashes['./']=hashes['./index.html'];
  const shell=['./'],assets=[];
  for(const file of files){
-  const list=file.startsWith('assets/')?assets:shell;
+  const media=file.startsWith('assets/') || (!file.startsWith('icons/') && /\.(png|jpe?g|webp|svg)$/i.test(file));
+  const list=media?assets:shell;
   list.push('./'+file);
  }
  return {revision:hash.digest('hex').slice(0,20),shell,assets,hashes};

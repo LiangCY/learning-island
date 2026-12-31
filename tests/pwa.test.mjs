@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash,webcrypto} from 'node:crypto';
+import {updateSafe} from '../dist/pwa.js';
 import {runInNewContext} from 'node:vm';
 import {offlineManifest,manifestSource} from '../scripts/prepare-pwa.mjs';
 
@@ -13,6 +14,8 @@ test('离线清单覆盖所有发布文件且版本对应当前内容，排除�
  assert.equal(await text('offline-manifest.js'),manifestSource(generated),'发布前运行 npm run prepare:pwa');
  for(const file of ['./','./app.js','./gomoku-worker.js','./backup.js','./poetry-data.js','./dino/museum.js'])assert.ok(generated.shell.includes(file),file);
  assert.ok(generated.assets.includes('./assets/companions/fox-v3.png'));
+ assert.ok(generated.assets.includes('./twenty-four/island.png'));
+ assert.ok(!generated.shell.some(file=>/\.(png|svg|jpe?g|webp)$/i.test(file)&&!file.startsWith('./icons/')));
  assert.equal(generated.assets.filter(file=>file.startsWith('./assets/cards/teenieping/')).length,40);
  assert.ok(generated.assets.includes('./assets/cards/teenieping/silkyping.webp'));
  assert.ok(generated.shell.includes('./myths-cards.js'));
@@ -112,7 +115,7 @@ function release(caches,path='/',files=fixture){
   return response(file,network[file]);
  };
  runInNewContext(worker,{self,caches,importScripts,URL,Request:LocalRequest,Response,crypto:webcrypto,fetch,
-  setInterval,clearInterval,setTimeout});
+  setInterval,clearInterval,setTimeout,clearTimeout,MessageChannel});
  async function dispatch(name,properties={}){
   const pending=[];
   for(const fn of handlers[name])fn({...properties,waitUntil:p=>pending.push(p)});
@@ -165,9 +168,15 @@ test('迁移旧版时按字节校验旧文件，复用匹配的图片，不提�
  assert.deepEqual(next.requests,['./app.js']);
  assert.ok((await caches.keys()).includes(name));
  await next.activate();
+ assert.ok((await caches.keys()).includes(name));
+ await next.message('warm-images');
+ assert.deepEqual(next.requests,['./app.js']);
  assert.ok(!(await caches.keys()).includes(name));
  const added=release(caches,'/',{...fixture,'./assets/c.png':'c','./assets/a.png':'new'});
  await added.install();
+ assert.deepEqual(added.requests,[]);
+ await added.activate();
+ await added.message('warm-images');
  assert.deepEqual(added.requests.sort(),['./assets/a.png','./assets/c.png']);
 });
 
@@ -177,6 +186,8 @@ test('部分离线时只更新已用过的图片，未用过的仍按需加载',
  assert.equal(await old.read('./assets/a.png'),'a');
  const next=release(caches,'/',{...fixture,'./assets/a.png':'new','./assets/b.png':'other'});
  await next.install();await next.activate();
+ assert.deepEqual(next.requests,[]);
+ await next.message('warm-images');
  assert.deepEqual(next.requests,['./assets/a.png']);
  assert.equal(await next.read('./assets/b.png'),'other');
  assert.equal(await next.read('./assets/b.png'),'other');
@@ -208,4 +219,55 @@ test('同一部署目录有其他窗口时延后切换，不影响另一目录',
  sw.windows[1].url=origin+'/s/demo/#/practice';
  await sw.message('apply-update');
  assert.equal(sw.skipped,true);
+});
+
+test('已准备全部离线素材的设备，图片失败不阻塞代码更新，保留旧图，重连后补齐',async()=>{
+ const caches=storage(),old=release(caches);
+ await old.install();await old.activate();await old.message('prepare-offline');
+ const next=release(caches,'/',{...fixture,'./app.js':'v2','./assets/a.png':'updated','./assets/new.png':'new'});
+ delete next.network['./assets/a.png'];
+ await next.install();await next.activate();
+ assert.deepEqual(next.requests,['./app.js']);
+ assert.equal(await next.read('./app.js'),'v2');
+ await next.message('warm-images');
+ assert.equal(await next.read('./assets/new.png'),'new');
+ assert.equal(await next.read('./assets/a.png'),'a');
+ next.network['./assets/a.png']='updated';
+ await next.message('warm-images');
+ assert.equal(await next.read('./assets/a.png'),'updated');
+ assert.ok(!next.requests.includes('./assets/b.png'));
+});
+
+test('游戏大厅和浏览页面可更新，练习、单个游戏、拼图与考古需要等待',()=>{
+ for(const view of ['home','cards','games','history','mistakes','poetry','pets'])assert.ok(updateSafe(view));
+ for(const [view,params] of [['practice'],['poetry',{round:'test'}],['games',{game:'twentyfour'}],
+  ['games',{game:'gomoku'}],['games',{tab:'studio'}],['games',{tab:'puzzle'}],['museum']])
+  assert.equal(updateSafe(view,params),false);
+});
+
+test('同目录窗口按实际状态协商，空闲时共同切换，不依据过期的 URL 判断',async()=>{
+ const sw=release(storage());
+ let answer='busy';
+ const peer={id:'second',url:origin+'/#/games',postMessage(msg,ports){
+  if(msg.type==='check-update-safe'){ports[0].postMessage(answer);ports[0].close();}
+ }};
+ sw.windows.push(peer);
+ assert.equal(await sw.message('apply-update'),'busy');
+ assert.equal(sw.skipped,false);
+ answer='ready';
+ await sw.message('apply-update');
+ assert.equal(sw.skipped,true);
+});
+
+test('安装进度只发给同目录页面，错误内容拒绝激活并发出失败提示',async()=>{
+ const sw=release(storage(),'/s/demo/'),received=[];
+ sw.windows.push({id:'current',url:origin+'/s/demo/#/games',postMessage:data=>received.push(data)},
+   {id:'other',url:origin+'/#/games',postMessage:()=>assert.fail('其他目录不能收到提示')});
+ await sw.install();
+ assert.deepEqual(received.map(r=>r.done),[0,2]);
+ const failed=release(storage(),'/s/demo/');
+ failed.windows.push(...sw.windows);
+ failed.network['./app.js']='bad';
+ await assert.rejects(failed.install(),/校验失败/);
+ assert.equal(received.at(-1).failed,true);
 });

@@ -30,7 +30,8 @@ npm run deploy:hsk -- --verify-only  # 仅核对线上与本地发布包
 
 - **长期使用**：运行 `npm run package:site`，将 `outputs/site/` 的内容发布到 HTTPS 网站根目录或子目录（如 `/learning-island/`），无需数据库或 Node.js 后端。iPad Safari → 分享 → 添加到主屏幕。
 - **搬迁记录**：原浏览器页脚「设备与存档」→ 导出全部存档 → 把 JSON 文件传到 iPad → 从主屏幕应用导入。导入会整份替换，先下载目标设备备份；两台设备轮流使用时传最新存档。
-- **完整离线**：「设备与存档」→ 准备全部离线素材。应用代码自动缓存，约 85 MiB 图片按需缓存或主动下载；离线可玩所有游戏并生成成绩 PNG。
+- **应用更新**。公网版本在首页和游戏大厅显示下载进度。空闲 30 秒后自动切换，答题和游戏进行时暂缓。版本信息在「设备与存档」中查看。本机开发地址直接加载文件。
+- **完整离线**：「设备与存档」→ 准备全部离线素材。应用代码自动缓存，约 87 MiB 图片按需缓存或主动下载；离线可玩所有游戏并生成成绩 PNG。
 
 操作步骤、更新方法和限制见 [iPad 与部署指南](docs/ipad-and-deployment.md)。这是手动进度转移，尚未提供自动云同步。
 
@@ -92,7 +93,8 @@ npm test
 ```text
 dist/                    原生 HTML / CSS / ES modules，无框架构建步骤
   backup.js              完整 JSON 存档校验、导出和覆盖恢复
-  pwa.js / sw.js          离线缓存与全部素材准备
+  pwa.js / sw.js          多窗口更新、离线缓存与素材准备
+  release.js              当前版本号与面向用户的更新说明
   offline-manifest.js    发布清单，由 npm run prepare:pwa 生成
   manifest.webmanifest  主屏幕应用配置
   math.js                题目生成和批改
