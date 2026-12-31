@@ -13,6 +13,10 @@ test('离线清单覆盖所有发布文件且版本对应当前内容，排除�
  assert.equal(await text('offline-manifest.js'),manifestSource(generated),'发布前运行 npm run prepare:pwa');
  for(const file of ['./','./app.js','./gomoku-worker.js','./backup.js','./poetry-data.js','./dino/museum.js'])assert.ok(generated.shell.includes(file),file);
  assert.ok(generated.assets.includes('./assets/companions/fox-v3.png'));
+ assert.equal(generated.assets.filter(file=>file.startsWith('./assets/cards/teenieping/')).length,40);
+ assert.ok(generated.assets.includes('./assets/cards/teenieping/silkyping.webp'));
+ assert.ok(generated.shell.includes('./myths-cards.js'));
+ for(const sheet of ['heroes','legends','mountains'])assert.ok(generated.assets.includes(`./assets/cards/myths-${sheet}.png`));
  assert.ok(!generated.assets.some(file=>file.startsWith('./assets/games/')||file.startsWith('./assets/cards/zootopia/')));
  for(const file of [...generated.shell,...generated.assets]){
   const bytes=await readFile(new URL(file==='./'?'index.html':file,dist));

@@ -12,6 +12,8 @@ test('本机 PWA 资源与截图 API：自动保存 PNG，下载响应和非法�
  try{
   const base=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('服务器启动超时')),5000);child.on('error',reject);child.stdout.on('data',data=>{const match=String(data).match(/http:\/\/127\.0\.0\.1:\d+/);if(match){clearTimeout(timeout);resolve(match[0]);}});});
   assert.equal((await (await fetch(base+'/api/health')).json()).app,'math-island');
+  const webp=await fetch(base+'/assets/cards/teenieping/silkyping.webp');
+  assert.equal(webp.headers.get('content-type'),'image/webp');
   const manifest=await fetch(base+'/manifest.webmanifest');assert.equal(manifest.headers.get('content-type'),'application/manifest+json');assert.equal((await manifest.json()).display,'standalone');
   assert.equal((await fetch(base+'/sw.js')).headers.get('cache-control'),'no-cache');
   assert.equal((await fetch(base+'/offline-manifest.js')).status,200);
