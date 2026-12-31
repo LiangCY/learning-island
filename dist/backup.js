@@ -1,3 +1,4 @@
+import { validPark } from './park/state.js';
 import { PREFIX, validHistoryRecord, validSession, validPoetrySession } from './storage.js';
 import { normalize24 } from './twenty-four/state.js';
 import { isPiece } from './dino/collection.js';
@@ -46,6 +47,7 @@ function validateGames(games) {
     normalizeWallet(games.wallet).purchases.length !== games.wallet.purchases.length
   )
     throw Error('存档中的游戏或钱包记录不完整，无法导入。');
+  if (own(games.modules, 'park') && !validPark(games.modules.park)) throw Error('游乐园地块或设施记录不完整，无法导入。');
   if (own(games.modules, 'twentyfour')) {
     const state = games.modules.twentyfour;
     if (!object(state)) throw Error('24 点存档无效。');

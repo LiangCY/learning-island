@@ -1,3 +1,4 @@
+import {art,paintDefs} from './park/art.js';
 import {DECOR_GAMES} from './decor-catalog.js';
 import {decorArt} from './decor-art.js';
 import {GAME_REGISTRY} from './game-catalog.js';
@@ -6,6 +7,8 @@ import {INITIAL_GAME_COINS,COINS_PER_ANSWER} from './game-wallet.js';
 
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function cover(game){
+ if(game.cover==='park')return `<div class="game-entry-art cover-park" aria-hidden="true"><svg width="0" height="0">${paintDefs()}</svg>${art('wheel')}${art('dive')}${art('carousel')}</div>`;
+
  if(game.cover==='twentyfour')return `<div class="game-entry-art cover-twentyfour" aria-hidden="true"><b>♥<strong>2</strong></b><b>♣<strong>4</strong></b><b>♦<strong>5</strong></b><b>♠<strong>1</strong></b></div>`;
  if(game.cover==='gomoku')return `<div class="game-entry-art cover-gomoku" aria-hidden="true"><div class="mini-goban">${[0,1,2,3,4,5,6].map((n)=>`<b style="left:${20+(n%4)*20}px;top:${20+Math.floor(n/2)*20}px"></b>`).join('')}</div></div>`;
  if(DECOR_GAMES[game.cover]){const config=DECOR_GAMES[game.cover],ids=game.cover==='garden'?['cherry','tulip','bench']:['goldfish','betta','ribbon'];return `<div class="game-entry-art cover-${game.cover}" style="background-image:url('${config.background}')" aria-hidden="true">${ids.map(id=>`<div class="cover-decor">${decorArt(game.cover,config.byId[id])}</div>`).join('')}</div>`;}

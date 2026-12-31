@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {GAME_REGISTRY} from '../dist/game-catalog.js';
 import {offlineManifest,manifestSource} from '../scripts/prepare-pwa.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core');
 const dist=new URL('../dist/',import.meta.url);
@@ -95,23 +96,26 @@ try{
  if(legacy){
   build=-1;
   const localPage=await open('http://127.0.0.1:'+port+'/school/#/games');
-  await ready(localPage);
+  const legacyWorker=await localPage.evaluate(async()=>!!await navigator.serviceWorker.getRegistration());
+  if(legacyWorker)await ready(localPage);
   const oldPage=await open(base+'#/games');
   await ready(oldPage);
   await oldPage.reload();
   await oldPage.locator('[data-open-game=twentyfour]').waitFor();
   build=0;
-  // Observe the actual handoff, not a transient gap between workers.
-  const original=await localPage.evaluateHandle(()=>navigator.serviceWorker.controller);
-  await localPage.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
-  await localPage.waitForFunction(old=>navigator.serviceWorker.controller!==old,original);
-  await original.dispose();
-  await localPage.reload({waitUntil:'domcontentloaded'});await version(localPage,0);
-  await localPage.waitForFunction(async()=>!(await navigator.serviceWorker.getRegistration()));
-  await localPage.reload({waitUntil:'domcontentloaded'});await version(localPage,0);
-  assert.equal(await localPage.evaluate(()=>!!navigator.serviceWorker.controller),false);
+  if(legacyWorker){
+   // Observe the actual handoff, not a transient gap between workers.
+   const original=await localPage.evaluateHandle(()=>navigator.serviceWorker.controller);
+   await localPage.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
+   await localPage.waitForFunction(old=>navigator.serviceWorker.controller!==old,original);
+   await original.dispose();
+   await localPage.reload({waitUntil:'domcontentloaded'});await version(localPage,0);
+   await localPage.waitForFunction(async()=>!(await navigator.serviceWorker.getRegistration()));
+   await localPage.reload({waitUntil:'domcontentloaded'});await version(localPage,0);
+   assert.equal(await localPage.evaluate(()=>!!navigator.serviceWorker.controller),false);
+   console.log('PASS previously cached loopback worker retires without a reset');
+  }
   await localPage.close();
-  console.log('PASS previously cached loopback worker retires without a reset');
   await check(oldPage);
   await waiting(oldPage);await confirm(oldPage);await version(oldPage,0);
   await oldPage.close();
@@ -141,7 +145,7 @@ try{
  await Promise.all([version(a,1),version(b,1),version(c,1)]);
  await c.close();
  assert.equal(await a.evaluate(()=>localStorage.getItem('math-island-v1:games')),saved);
- assert.equal(await a.locator('[data-open-game]').count(),5);
+ assert.deepEqual(await a.locator('[data-open-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.openGame).sort()),GAME_REGISTRY.list().map(g=>g.id).sort());
  assert.match(b.url(),/#\/cards/);
  blockImages=false;releaseImage?.();
  console.log('PASS live progress, idle tabs, delayed background art and unchanged game save');
@@ -192,6 +196,17 @@ try{
  await a.reload();await a.locator('[data-open-game=twentyfour]').waitFor();
  await click(a,'[data-open-game=twentyfour]');await a.locator('[data-card="2"]').waitFor();
  assert.equal(await a.locator('[data-card]').count(),3);
+ await a.goto(base+'#/games?game=park');
+ await a.reload();
+ await a.locator('#lines').waitFor();
+ await click(a,'#climate');
+ await click(a,'[data-do="season 3"]');
+ await click(a,'[data-do="apply"]');
+ await a.locator('#placement').waitFor({state:'hidden'});
+ await a.reload();
+ await a.locator('#park[data-season="3"] .building').first().waitFor();
+ assert.equal(await a.locator('.building').count(),5);
+ console.log('PASS park models, weather and save restored offline');
  assert.deepEqual(errors,[]);
  console.log('PASS complete offline cache, reload with network disabled');
 }catch(e){

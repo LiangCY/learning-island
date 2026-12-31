@@ -58,3 +58,10 @@ button.room-artwork:active{transform:translateX(-50%)}
 .cover-twentyfour strong{display:block;text-align:center;font:800 50px/1.1 'Avenir Next',sans-serif}
 body.playing24 .site-header,body.playing24 .site-footer{display:none}
 body.playing24 #app{max-width:none;width:100%;margin:0;padding:0}
+body.playing-park{overflow:hidden}
+body.playing-park .site-header,body.playing-park .site-footer{display:none}
+body.playing-park #app{margin:0;padding:0;width:100%;max-width:none}
+.game-entry-art.cover-park{display:flex;justify-content:center;align-items:end;background:linear-gradient(#8ddaf6,#fffdce 62%,#b1df78 62%,#8acb6e);padding:0 3% 12px}
+.cover-park svg{position:relative;width:33%;max-height:90%;overflow:visible}
+.cover-park svg:first-child{width:0}
+.cover-park svg:nth-child(3){width:43%;margin-inline:-6%}
