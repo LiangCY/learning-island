@@ -13,7 +13,7 @@ export async function offlineManifest(){
   }
   return result;
  }
- const files=(await walk(root)).filter(file=>/\.(js|css|html|png|jpe?g|svg|webmanifest)$/.test(file)&&!['sw.js','offline-manifest.js'].includes(file)).sort();
+ const files=(await walk(root)).filter(file=>/\.(js|css|html|png|jpe?g|webp|svg|webmanifest)$/.test(file)&&!['sw.js','offline-manifest.js'].includes(file)).sort();
  const hash=createHash('sha256'),hashes={};
  for(const file of [...files,'sw.js']){
   const content=await readFile(path.join(root,file));

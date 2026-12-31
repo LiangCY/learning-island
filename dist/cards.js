@@ -2,6 +2,8 @@ import {luo} from './luo-cards.js';
 import {luoWindows,luoClips} from './luo-art-windows.js';
 import {digimon,superwings} from './extra-cards.js';
 import {bangbang} from './bangbang-cards.js';
+import {teenieping,previewCardIds} from './teenieping-cards.js';
+import {myths} from './myths-cards.js';
 import {atlasArt} from './atlas-art-windows.js';
 export const RARITIES={R:{name:'闪亮',color:'#2675bb'},SR:{name:'珍稀',color:'#8655be'},SSR:{name:'星耀',color:'#a46a09'}};
 export const DECKS={
@@ -12,7 +14,9 @@ export const DECKS={
  pokemon:{name:'宝可梦',label:'POKÉMON',symbol:'ϟ',subtitle:'一起发现新的伙伴',color:'#be8b18',tint:'#fff4ca',source:'https://www.pokemon.com/us/pokedex/'},
  pony:{name:'小马宝莉',label:'MY LITTLE PONY',symbol:'✧',subtitle:'友谊让每一天闪闪发光',color:'#9167c2',tint:'#f2e6ff',atlas:'./assets/cards/pony-atlas.png',size:1254,rows:[[0,313.5],[313.5,313.5],[627,313.5],[940.5,313.5]],cells:[[10,0,310,312],[330,0,310,314],[640,0,300,309],[980,0,274,307],[5,315,330,310],[339,318,300,302],[635,286,328,341],[977,300,277,330],[30,625,322,314],[355,624,273,310],[711,650,178,288],[985,609,269,337],[50,943,245,311],[370,973,270,281],[708,973,250,281],[984,944,270,310]],clips:{2:'polygon(0 0,100% 0,100% 100%,30% 100%,30% 90%,0 90%)',6:'polygon(0 0,26% 0,26% 7%,100% 7%,100% 100%,0 100%)'},source:'https://mylittlepony.hasbro.com/'},
  superwings:{name:'超级飞侠',label:'SUPER WINGS',symbol:'✈',subtitle:'一起出发，送达勇气与友谊',color:'#e35342',tint:'#ffebe4',source:'https://www.superwings.es/personajes'},
- bangbang:{name:'帮帮龙',label:'GO GO DINO',symbol:'🦖',subtitle:'小小救援队，出发帮助朋友',color:'#df684a',tint:'#fff0d9',atlas:'./assets/cards/bangbang-atlas.png',size:1254,rows:[[0,313.5],[313.5,313.5],[627,313.5],[940.5,313.5]],source:'https://www.suning.com/itemvideo/0070123434/824130308.html'}
+ bangbang:{name:'帮帮龙',label:'GO GO DINO',symbol:'🦖',subtitle:'小小救援队，出发帮助朋友',color:'#df684a',tint:'#fff0d9',atlas:'./assets/cards/bangbang-atlas.png',size:1254,rows:[[0,313.5],[313.5,313.5],[627,313.5],[940.5,313.5]],source:'https://www.suning.com/itemvideo/0070123434/824130308.html'},
+ teenieping:{name:'奇妙萌可',label:'TEENIEPING',symbol:'♡',subtitle:'七季萌可大集合',color:'#bb467e',tint:'#ffecf5',source:'https://teenieping.org/'},
+ myths:{name:'中国神话',label:'中国神话',symbol:'☯',subtitle:'从开天辟地到大闹天宫',color:'#b44529',tint:'#fff0dc',source:'https://www.nopss.gov.cn/n1/2018/0808/c373410-30215856.html'}
 };
 for(const [id,art] of Object.entries(atlasArt))Object.assign(DECKS[id],art);
 const bluey=[
@@ -87,9 +91,18 @@ const pony=[
  ['scootaloo','醒目露露','Scootaloo','R','勇敢向前的小伙伴','橙色小飞马，有紫红色短鬃毛。她很欣赏云宝，常和朋友们一起行动，尝试新的挑战。'],
  ['trixie','崔克茜','Trixie','R','闪亮的魔术表演者','淡蓝色独角兽，有银色鬃毛。她喜欢穿星星图案的帽子和披风，用魔法为大家表演。']
 ];
-// Every deck contains three star cards, five rare cards, and eight shining cards.
-const makeCards=(deck,list)=>list.map(([key,name,english,_rarity,title,intro,number],index)=>({id:`${deck}-${key}`,deck,index,name,english,rarity:index<3?'SSR':index<8?'SR':'R',title,intro,...(deck==='luo'?{art:`./assets/cards/luo/${['fengxi','luozhu','xuhuai','tianhu'].includes(key)?`${key}-cutout`:key}.png`,artWindow:luoWindows[key],artClip:luoClips[key]}:{}),...(deck==='peppa'&&key==='danny'?{art:'./assets/cards/peppa/danny-cutout.png'}:{}),...(deck==='superwings'?{art:`./assets/cards/superwings/${key}-cutout.png`,artClip:key==='bigwing'?'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,67% 55.5%,94% 55.5%,94% 53%,70% 53%,67% 55.5%,0 0)':undefined}:{}),...(number?{art:`./assets/cards/pokemon/${String(number).padStart(3,'0')}.png`}:{})}));
-export const CARDS=Object.entries({bluey,peppa,pokemon,pony,digimon,luo,superwings,bangbang}).flatMap(([deck,list])=>makeCards(deck,list));
+// Legacy lists have inconsistent rarity labels. Preserve their published order and tiers.
+const rarityAt=(index,ssr=3,sr=5)=>index<ssr?'SSR':index<ssr+sr?'SR':'R';
+const makeCards=(deck,list)=>list.map(([key,name,english,_rarity,title,intro,number],index)=>({id:`${deck}-${key}`,deck,index,name,english,rarity:rarityAt(index),title,intro,...(deck==='luo'?{art:`./assets/cards/luo/${['fengxi','luozhu','xuhuai','tianhu'].includes(key)?`${key}-cutout`:key}.png`,artWindow:luoWindows[key],artClip:luoClips[key]}:{}),...(deck==='peppa'&&key==='danny'?{art:'./assets/cards/peppa/danny-cutout.png'}:{}),...(deck==='superwings'?{art:`./assets/cards/superwings/${key}-cutout.png`,artClip:key==='bigwing'?'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,67% 55.5%,94% 55.5%,94% 53%,70% 53%,67% 55.5%,0 0)':undefined}:{}),...(number?{art:`./assets/cards/pokemon/${String(number).padStart(3,'0')}.png`}:{})}));
+function illustratedDeck(deck,list,ssr,sr){
+ return list.map(({key,...card},index)=>({...card,id:`${deck}-${key}`,deck,index,rarity:rarityAt(index,ssr,sr)}));
+}
+export const CARDS=[
+ ...Object.entries({bluey,peppa,pokemon,pony,digimon,luo,superwings,bangbang}).flatMap(([deck,list])=>makeCards(deck,list)),
+ ...illustratedDeck('teenieping',teenieping,8,12),
+ ...illustratedDeck('myths',myths,2,4)
+];
+export const CARDS_BY_DECK=Object.fromEntries(Object.keys(DECKS).map(id=>[id,CARDS.filter(c=>c.deck===id)]));
 export const ALL_DECKS=DECKS;
 export const CARD_BY_ID=Object.fromEntries(CARDS.map(c=>[c.id,c]));
 export const deckId=id=>Object.hasOwn(DECKS,id)?id:'bluey';
@@ -110,8 +123,10 @@ export function validDraw(d){
 export function normalizeCollection(value){
  const draws=[],seen=new Set();
  for(const d of Array.isArray(value?.draws)?value.draws:[]){
-  if(!validDraw(d)||seen.has(d.roundId)||!Object.hasOwn(CARD_BY_ID,d.cardId))continue;
-  seen.add(d.roundId);draws.push({roundId:d.roundId,cardId:d.cardId,date:d.date,intensity:d.intensity});
+  if(!validDraw(d)||seen.has(d.roundId))continue;
+  const cardId=previewCardIds.get(d.cardId)??d.cardId;
+  if(!Object.hasOwn(CARD_BY_ID,cardId))continue;
+  seen.add(d.roundId);draws.push({roundId:d.roundId,cardId,date:d.date,intensity:d.intensity});
  }
  return {version:1,selectedDeck:deckId(value?.selectedDeck),draws};
 }
@@ -125,7 +140,7 @@ export function pickCard(deck,count,rng=Math.random,{ownedCardIds=new Set(),batc
  if(!Object.hasOwn(DECKS,deck))throw new Error('卡组不存在');
  const weights=probabilities(count),roll=sample(rng)*100;let cumulative=0,rarity='SSR';
  for(const [key,weight] of Object.entries(weights)){cumulative+=weight;if(roll<cumulative){rarity=key;break;}}
- const tier=CARDS.filter(c=>c.deck===deck&&c.rarity===rarity);
+ const tier=CARDS_BY_DECK[deck].filter(c=>c.rarity===rarity);
  // Keep the rarity roll unchanged; choose new friends before repeat copies.
  const unowned=tier.filter(c=>!ownedCardIds.has(c.id));
  const unused=tier.filter(c=>!batchCardIds.has(c.id));

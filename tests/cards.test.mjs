@@ -32,16 +32,29 @@ test('帮帮龙卡组使用透明4×4图集，16位成员和已移除卡组均�
  assert.equal(atlas.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(atlas.readUInt32BE(16),1254);assert.equal(atlas.readUInt32BE(20),1254);assert.equal(atlas.readUInt8(25),6);
  assert.equal(deck.rows.length,4);assert.deepEqual(cards.slice(0,8).map(c=>c.name),['韦司','汤拇','薇琪','乐乒','洛奇','艾奇','波齐','佩利']);
 });
-test('八套卡组各16张，有独立介绍和图片，只有R/SR/SSR三档',()=>{
- assert.equal(CARDS.length,128);assert.equal(new Set(CARDS.map(c=>c.id)).size,128);
+test('十套卡组共180张，有独立介绍和图片，只有R/SR/SSR三档',()=>{
+ assert.equal(Object.keys(DECKS).length,10);
+ assert.equal(CARDS.length,180);assert.equal(new Set(CARDS.map(c=>c.id)).size,180);
  assert.deepEqual(Object.keys(RARITIES),['R','SR','SSR']);
  for(const [id,deck] of Object.entries(DECKS)){
-  const cards=CARDS.filter(c=>c.deck===id);assert.equal(cards.length,16);
-  assert.deepEqual(['R','SR','SSR'].map(r=>cards.filter(c=>c.rarity===r).length),[8,5,3]);
+  const cards=CARDS.filter(c=>c.deck===id);
+  const tiers=({teenieping:[20,12,8],myths:[6,4,2]})[id]||[8,5,3];
+  assert.equal(cards.length,tiers.reduce((a,b)=>a+b));
+  assert.deepEqual(['R','SR','SSR'].map(r=>cards.filter(c=>c.rarity===r).length),tiers);
   for(const [index,c] of cards.entries()){
    assert.equal(c.index,index);assert.equal(CARD_BY_ID[c.id],c);assert.ok(c.name&&c.english&&c.title&&c.intro.length>=28);
    const png=readFileSync(new URL(c.art||deck.atlas,new URL('../dist/',import.meta.url)));
-   if(c.art?.endsWith('.jpg')){assert.equal(png.subarray(0,3).toString('hex'),'ffd8ff');assert.ok(png.length>10000);}else assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   const webp=c.art?.endsWith('.webp');
+   if(webp){
+    assert.equal(png.toString('ascii',0,4),'RIFF');
+    assert.equal(png.toString('ascii',8,16),'WEBPVP8X');
+    assert.ok(png[20]&0x10,'WebP 需要透明通道');
+   }else if(c.art?.endsWith('.jpg')){assert.equal(png.subarray(0,3).toString('hex'),'ffd8ff');assert.ok(png.length>10000);}else assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   if(c.artWindow){
+    const [x,y,w,h,W,H]=c.artWindow;
+    assert.deepEqual([W,H],webp?[png.readUIntLE(24,3)+1,png.readUIntLE(27,3)+1]:[png.readUInt32BE(16),png.readUInt32BE(20)]);
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=W&&y+h<=H,c.id);
+   }
    if(deck.atlas){assert.equal(png.readUInt32BE(16),deck.size);assert.equal(png.readUInt32BE(20),deck.size);const [y,h]=deck.rows[Math.floor(index/4)];assert.ok(y>=0&&y+h<=deck.size);if(deck.cells){const [x,cy,w,ch]=deck.cells[index];assert.ok(x>=0&&cy>=0&&x+w<=deck.size&&cy+ch<=deck.size);assert.match(deck.clips[index],/^polygon\(/);const percentages=[...deck.clips[index].matchAll(/([\d.]+)%/g)].map(m=>Number(m[1]));assert.ok(percentages.length>=6&&percentages.length%2===0&&percentages.every(n=>Number.isFinite(n)&&n>=0&&n<=100));}}
   }
  }
@@ -57,7 +70,7 @@ test('按实际填答题量计算概率，空白不提高概率，答错不扣�
  assert.equal(intensity(r),30);const outcome=redeem([r],null,'r','bluey',sequence(.9,0),date);assert.equal(outcome.draw.intensity,30);assert.equal(outcome.card.rarity,'SSR');
  assert.equal(intensity({details:null}),0);assert.equal(redeem([round('empty',0)],null,'empty','pony',sequence(.9,0),date).draw.intensity,0);
 });
-test('所有128张卡均可抽取，稀有度先随机、同档角色等概率，边界准确',()=>{
+test('所有卡片均可抽取，稀有度先随机、同档角色等概率，边界准确',()=>{
  const p=probabilities(20);let lower=0;
  for(const [rarity,weight] of Object.entries(p)){
   for(const deck of Object.keys(DECKS)){
@@ -163,4 +176,75 @@ test('收藏优先及批内避重不改变稀有度概率，同档候选仍等�
   for(let i=0;i<runs;i++)totals[pickCard('bluey',count,rng,{ownedCardIds:owned,batchCardIds:owned}).rarity]++;
   for(const [r,p] of Object.entries(probabilities(count)))assert.ok(Math.abs(totals[r]/runs*100-p)<1,`${count}题 ${r}: ${totals[r]/runs*100}%`);
  }
+});
+
+test('40 张卡组跨批次收齐，重复抽卡、刷新及切换卡组保留收藏',()=>{
+ let collection=empty();
+ const history=Array.from({length:42},(_,i)=>round('draw'+i));
+ for(const [roll,size] of [[.1,10],[.1,10],[.7,10],[.7,2],[.95,8]]){
+  const batch=redeemBatch(history,collection,size,'teenieping',sequence(...Array(size).fill([roll,0]).flat()),date);
+  assert.ok(batch.outcomes.every(o=>o.isNew));
+  collection=normalizeCollection(JSON.parse(JSON.stringify(batch.collection)));
+  assert.equal(collection.selectedDeck,'teenieping');
+ }
+ assert.equal(Object.keys(inventory(collection)).length,40);
+ const repeated=redeemBatch(history,collection,1,'teenieping',()=>0,date);
+ assert.equal(repeated.outcomes[0].copies,2);
+ const switched=redeemBatch(history,repeated.collection,1,'bluey',()=>0,date);
+ assert.equal(switched.collection.selectedDeck,'bluey');
+ assert.equal(Object.keys(inventory(switched.collection)).length,41);
+ assert.equal(pendingTickets(history,switched.collection).length,0);
+});
+
+test('下架预览卡组后回退到默认卡组，保留其余收藏并恢复对应练习机会',()=>{
+ const removed={roundId:'old',cardId:'octonauts-whale',date,intensity:20};
+ const kept={...removed,roundId:'kept',cardId:'teenieping-silkyping'};
+ const collection=normalizeCollection({selectedDeck:'octonauts',draws:[removed,kept]});
+ assert.throws(()=>pickCard('octonauts',20),/卡组不存在/);
+ assert.equal(collection.selectedDeck,'bluey');
+ assert.deepEqual(collection.draws,[kept]);
+ const history=[round('old'),round('kept')];
+ assert.deepEqual(pendingTickets(history,collection).map(r=>r.id),['old']);
+ const out=redeem(history,collection,'old','teenieping',()=>0,date);
+ assert.equal(pendingTickets(history,out.collection).length,0);
+});
+
+test('奇妙萌可七季混选 40 位，角色不重样，预览收藏升级后保留卡号和抽卡记录',()=>{
+ const cards=CARDS.filter(c=>c.deck==='teenieping');
+ assert.equal(new Set(cards.map(c=>c.name)).size,40);
+ const carpet=CARD_BY_ID['teenieping-silkyping'];
+ assert.deepEqual([carpet.name,carpet.series,carpet.index,carpet.rarity],['魔毯萌可','第六季 · 公主萌可',34,'R']);
+ assert.equal(normalizeCollection({draws:[{roundId:'r',cardId:'teenieping-snowping',date,intensity:20}]}).draws[0].cardId,carpet.id);
+ assert.equal(new Set(cards.map(c=>c.art)).size,40);
+ assert.equal(cards.filter(c=>c.name==='爱心萌可').length,1);
+ assert.deepEqual([...'一二三四五六七'].map(n=>cards.filter(c=>c.series.startsWith(`第${n}季`)).length),[7,6,6,6,5,5,5]);
+ for(const c of cards)assert.match(c.art,new RegExp('^\\./assets/cards/teenieping/'+c.id.slice('teenieping-'.length)+'\\.(png|webp)$'));
+ const history=[round('first'),round('last')];
+ const draws=['sun','broccoli'].map((key,i)=>({cardId:'teenieping-'+key,roundId:history[i].id,date,intensity:20}));
+ const result=normalizeCollection({selectedDeck:'teenieping',draws});
+ assert.deepEqual(result.draws.map(d=>d.cardId),['teenieping-heartsping','teenieping-cutieping']);
+ assert.deepEqual(normalizeCollection(result),result);
+ assert.deepEqual(pendingTickets(history,result),[]);
+});
+
+test('中国神话有 12 个独立角色和取景范围，十连抽后可收齐，哪吒与电影版各自收藏',()=>{
+ const cards=CARDS.filter(c=>c.deck==='myths');
+ assert.deepEqual(cards.map(c=>c.name),['孙悟空','哪吒','盘古','女娲','后羿','嫦娥','猪八戒','二郎神','夸父','精卫','大禹','神农']);
+ assert.equal(new Set(cards.map(c=>[c.art,...c.artWindow].join())).size,12);
+ for(const c of cards){
+  assert.ok(c.series&&c.english&&c.title);
+  assert.equal(readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)))[25],6);
+ }
+ const history=Array.from({length:12},(_,i)=>round('myth'+i));
+ const prior={draws:[{roundId:'film',cardId:'luo-nezha',date,intensity:20}]};
+ const rolls=[.9,.9,.7,.7,.7,.7,.1,.1,.1,.1];
+ const first=redeemBatch(history,prior,10,'myths',sequence(...rolls.flatMap(r=>[r,0])),date);
+ assert.ok(first.outcomes.every(o=>o.isNew));
+ const loaded=normalizeCollection(JSON.parse(JSON.stringify(first.collection)));
+ assert.equal(loaded.selectedDeck,'myths');
+ const last=redeemBatch(history,loaded,2,'myths',()=>0,date);
+ const items=inventory(last.collection);
+ assert.equal(items['luo-nezha'].count,1);
+ for(const card of cards)assert.equal(items[card.id].count,1);
+ assert.equal(pendingTickets(history,last.collection).length,0);
 });
