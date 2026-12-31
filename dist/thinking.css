@@ -5,6 +5,10 @@
 .project-tabs {display:flex;gap:12px}
 .project-tabs a {padding:8px 16px;font-weight:650;color:var(--ink);border-bottom:3px solid transparent}
 .project-tabs a:is([aria-current],:hover) {color:var(--teal-dark);border-color:var(--teal)}
+.record-tabs {margin-bottom:14px}
+.record-tabs + .practice-tabs {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(8px,3vw,24px)}
+.record-tabs + .practice-tabs .project-tabs {gap:4px}
+.record-tabs + .practice-tabs a {padding-inline:clamp(8px,calc(6vw - 11px),22px)}
 .english-preview {max-width:720px;text-align:center;margin:auto}
 .english-preview p {margin-top:10px}
 .think-home {max-width:1020px;margin:auto}

@@ -25,7 +25,7 @@ export function createCardUI({app,modal,storage,history,getView,renderResult,go,
  function ticketPanel(round){
   if(round.cardTicket!==true)return '';
   const collection=read(),draw=collection.draws.find(d=>d.roundId===round.id);
-  if(draw){const c=CARD_BY_ID[draw.cardId];return `<section class="round-card-reward"><div class="mini-card-art">${artwork(c,false)}</div><div><span class="eyebrow">✦ 本轮收集的伙伴</span><h2>${esc(c.name)} <span class="rarity-inline" style="color:${RARITIES[c.rarity].color}">${c.rarity}</span></h2><p>这轮的抽卡机会已使用，卡片已收入图鉴。</p></div><button class="secondary" data-view-drawn="${c.id}">看看伙伴故事</button><button class="text-btn" id="result-album">打开图鉴</button></section>`;}
+  if(draw){const c=CARD_BY_ID[draw.cardId];return `<section class="round-card-reward"><div class="mini-card-art">${artwork(c,false)}</div><div><span class="eyebrow">✦ 本轮收集的伙伴</span><h2>${esc(c.name)} <span class="rarity-inline" style="color:${RARITIES[c.rarity].color}">${c.rarity}</span></h2><p>这轮的抽卡机会已使用，卡片已收入图鉴。</p></div><button class="secondary" data-view-drawn="${c.id}">看看伙伴故事</button><button class="text-btn" id="result-album">查看卡牌</button></section>`;}
   const pending=pendingTickets(history(),collection);
   return `<section class="round-card-reward undrawn saved-ticket"><div class="ticket-symbol" aria-hidden="true">✦</div><div><span class="eyebrow">✦ 惊喜已存好</span><h2>抽卡背包 +1 次</h2><p>已经自动存好，目前共攒了 <strong>${pending.length} 次</strong>。下次可以选喜欢的卡组，一起打开。</p><small>每次机会保留原练习的抽卡概率，不会过期。</small></div><div class="saved-ticket-actions"><button class="primary" id="result-album">去抽卡背包</button><button class="secondary" id="save-ticket-later">存起来，下次再抽</button></div></section>`;
  }
@@ -33,7 +33,7 @@ export function createCardUI({app,modal,storage,history,getView,renderResult,go,
   app.querySelectorAll('[data-result-deck]').forEach(b=>b.onclick=()=>{if(saveDeck(b.dataset.resultDeck))renderResult();});
   app.querySelector('#draw-round')?.addEventListener('click',()=>draw(round.id,read().selectedDeck));
   app.querySelector('#result-album')?.addEventListener('click',()=>go('cards'));
-  app.querySelector('#save-ticket-later')?.addEventListener('click',()=>{toast('已存入抽卡背包，随时从图鉴回来一起抽！');go('home');});
+  app.querySelector('#save-ticket-later')?.addEventListener('click',()=>{toast('已存入抽卡背包，随时到「收集」里的「卡牌」抽卡！');go('home');});
   app.querySelector('[data-view-drawn]')?.addEventListener('click',e=>showCard(e.currentTarget.dataset.viewDrawn));
  }
  function render(){

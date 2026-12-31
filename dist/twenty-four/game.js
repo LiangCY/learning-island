@@ -135,7 +135,7 @@ function gifts(){
   if(!await commit(s=>chooseGift(s,pending.at(-1).id,choice)))return;
   giftButton();chime(true);
   const card=choice==='card';
-  modal(card?'抽卡机会 +1':'化石 +1',card?'已存进卡片图鉴。':'已存进考古馆的化石背包。',
+  modal(card?'抽卡机会 +1':'化石 +1',card?'已存进「收集」里的「卡牌」。':'已存进考古馆的化石背包。',
    [[giftStatus(state).pending.length?'再选一份':'继续玩',()=>{if(giftStatus(state).pending.length)gifts()}],
     [card?'去抽卡':'去开化石',()=>card?go('cards',{}):go('museum',{open:pending.at(-1).id})]]);
  }

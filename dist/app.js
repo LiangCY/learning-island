@@ -73,7 +73,13 @@ function renderRoute(route){
   if(project!==key)historyGrade='all';
   project=key;
  }
- const nav=['practice','poetry','thinking','english'].includes(next)?'home':next==='result'?'history':next;
+ const nav=['practice','poetry','thinking','english'].includes(next)?'home':['result','mistakes'].includes(next)?'history':next==='museum'?'cards':next;
+ const collectionTabs=document.querySelector('#collection-tabs');
+ collectionTabs.hidden=nav!=='cards';
+ for(const link of collectionTabs.querySelectorAll('a')){
+  if(link.hash==='#/'+next)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
  document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===nav;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  if(next==='home')renderHome();
  else if(next==='poetry')params=poetryUI.open(params);
@@ -100,7 +106,7 @@ function renderRoute(route){
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
  const target=b.dataset.nav;
  if(project!=='math'&&target==='home')return go(project);
- if(project!=='math'&&['history','mistakes'].includes(target))return go(target,{subject:project});
+ if(project!=='math'&&target==='history')return go(target,{subject:project});
  go(target);
 });document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};
 function startPractice(questions=null,reviewGrade=grade){const begin=()=>{const qs=questions||generateQuestions({grade,mode,count});session={id:crypto.randomUUID(),petId:outfit.pet,grade:questions?reviewGrade:grade,mode:questions?'review':mode,name:explorerName.trim()||'小小探险家',questions:qs.map((q,i)=>({...q,id:`q-${i+1}`})),answers:qs.map(()=>''),layout,page:0,elapsed:0,paused:false};clock=performance.now();checkpoint();go('practice');chime();};if(session)confirmDialog('开启新的探险？','当前未完成的探险会被替换。你也可以先回到首页继续上次练习。','开始新一轮',begin);else begin();}

@@ -7,13 +7,17 @@ import { rewardPanel, withHistoryLock } from './dino/collection.js';
 
 export function subjectTabs(view, project = 'math') {
   const subject = project === 'thinking' ? 'math' : project;
-  const url = key => view === 'home' ? '#/' + (key === 'math' ? 'home' : key)
-    : '#/' + view + (key === 'math' ? '' : '?subject=' + key);
+  const url = (key, page) => page === 'home' ? '#/' + (key === 'math' ? 'home' : key)
+    : '#/' + page + (key === 'math' ? '' : '?subject=' + key);
   const link = (key, title, active) =>
-    `<a href="${url(key)}" ${key === active ? 'aria-current="page"' : ''}>${title}</a>`;
+    `<a href="${url(key, view)}" ${key === active ? 'aria-current="page"' : ''}>${title}</a>`;
+  const records = view === 'home' ? '' : `<nav class="subject-tabs record-tabs" aria-label="记录分类">
+    <a href="${url(project, 'history')}" ${view === 'history' ? 'aria-current="page"' : ''}>练习</a>
+    <a href="${url(project, 'mistakes')}" ${view === 'mistakes' ? 'aria-current="page"' : ''}>错题</a>
+  </nav>`;
   const items = subject === 'math' ? link('math','口算',project) + link('thinking','思维',project)
     : subject === 'poetry' ? link('poetry','诗词',project) : '';
-  return `<div class="practice-tabs">
+  return `${records}<div class="practice-tabs">
     <div class="subject-tabs" role="group" aria-label="选择学科">
       ${link('math','数学',subject)}${link('poetry','语文',subject)}${link('english','英语',subject)}
     </div>
