@@ -1,3 +1,5 @@
+import { rewardHistory } from '../twenty-four/state.js';
+
 // These array positions are stable save identifiers. Append new species at the end.
 export const species = [
   ['霸王龙', 'Tyrannosaurus rex', '白垩纪晚期', '肉食', '观察前肢，每只手上只有两根明显的手指。'],
@@ -77,15 +79,31 @@ export function withHistoryLock(run, locks = globalThis.navigator?.locks) {
   return locks ? locks.request('math-island-history', run) : Promise.resolve().then(run);
 }
 
-export function collect(storage, action, locks) {
+export function collect(storage, action, locks = globalThis.navigator?.locks) {
   return withHistoryLock(() => {
-    // Never replace the full history with a filtered or empty fallback on read failure.
-    const history = storage.read('history', null);
-    if (!Array.isArray(history)) throw Error('无法读取练习记录，请刷新后重试。');
-    const next = update(history, action);
-    if (next !== history && !storage.write('history', next))
-      throw Error('进度没有保存，请检查存储空间后重试。');
-    return inventory(next);
+    const games = storage.read('games', {});
+    const hasGameFossils = games?.modules?.twentyfour?.gifts?.some(g => g.choice === 'fossil');
+    function commit() {
+      // Both sources share the same skeleton. Only write the source that owns this piece.
+      const history = storage.read('history', hasGameFossils ? [] : null);
+      if (!Array.isArray(history)) throw Error('无法读取练习记录，请刷新后重试。');
+      const latest = hasGameFossils ? storage.read('games', {}) : {};
+      const rows = rewardHistory(history, latest);
+      const next = update(rows, action);
+      if (next === rows) return inventory(rows);
+      const changed = next.find((row, i) => row !== rows[i]);
+      const gift = latest.modules?.twentyfour?.gifts.find(g => g.id === changed.id);
+      let saved;
+      if (gift) {
+        gift.fossil = changed.fossil;
+        saved = storage.write('games', latest);
+      } else {
+        saved = storage.write('history', history.map(r => r.id === changed.id ? changed : r));
+      }
+      if (!saved) throw Error('进度没有保存，请检查存储空间后重试。');
+      return inventory(next);
+    }
+    return hasGameFossils && locks ? locks.request('math-island-games', commit) : commit();
   }, locks);
 }
 

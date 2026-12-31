@@ -1,4 +1,5 @@
 import { PREFIX, validHistoryRecord, validSession, validPoetrySession } from './storage.js';
+import { normalize24 } from './twenty-four/state.js';
 import { isPiece } from './dino/collection.js';
 import { validDraw } from './cards.js';
 import { GAME_SAVE_VERSION } from './game-platform.js';
@@ -45,6 +46,17 @@ function validateGames(games) {
     normalizeWallet(games.wallet).purchases.length !== games.wallet.purchases.length
   )
     throw Error('存档中的游戏或钱包记录不完整，无法导入。');
+  if (own(games.modules, 'twentyfour')) {
+    const state = games.modules.twentyfour;
+    if (!object(state)) throw Error('24 点存档无效。');
+    const clean = normalize24(state);
+    if (clean.gifts.length !== state.gifts?.length || clean.scores.length !== state.scores?.length ||
+        clean.progress !== state.progress || clean.revision !== state.revision ||
+        !object(state.free) || Object.keys(clean.free).length !== Object.keys(state.free).length ||
+        clean.gifts.some(g => Number(g.id.slice(3)) > state.revision ||
+          (own(g,'fossil') && (g.choice !== 'fossil' || !isPiece(g.fossil)))))
+      throw Error('24 点存档或礼物记录不完整，无法导入。');
+  }
 }
 
 export function validateBackup(value) {
@@ -138,7 +150,8 @@ export function backupSummary(backup) {
     poetry = data['poetry-session'];
   return {
     rounds: rounds.length,
-    fossils: rounds.filter((r) => r.fossilTicket).length,
+    fossils: rounds.filter((r) => r.fossilTicket).length +
+      (data.games?.modules?.twentyfour?.gifts?.filter(g => g.choice === 'fossil').length || 0),
     math: math ? { answered: math.answers.filter((a) => a.trim()).length, total: math.questions.length } : null,
     poetry: poetry ? { current: poetry.index + 1, total: poetry.questions.length } : null,
   };

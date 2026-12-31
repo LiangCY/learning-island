@@ -26,7 +26,7 @@ export function progress(points=0){
 export function growthFromHistory(history){
  const totals=Object.fromEntries(Object.keys(PETS).map(id=>[id,0])),seen=new Set();
  for(const r of history){if(!r||typeof r.id!=='string'||seen.has(r.id))continue;seen.add(r.id);
-  const earned=Array.isArray(r.details)?r.details.filter(q=>q.correct===true).length:0;
+  const earned=r.mode==='twentyfour'&&Number.isSafeInteger(r.points)?r.points:Array.isArray(r.details)?r.details.filter(q=>q.correct===true).length:0;
   totals[petId(r.petId)]+=earned;
  }
  return Object.fromEntries(Object.entries(totals).map(([id,points])=>[id,progress(points)]));

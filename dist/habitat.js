@@ -70,8 +70,11 @@ const valid=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key);
 const dayKey=date=>{const d=new Date(date);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(d):null;};
 export function coinRewards(history=[]){
  const seen=new Set(),days=new Set(),rewards=[];
- const rounds=(Array.isArray(history)?history:[]).filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.details)).sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0)||a.id.localeCompare(b.id));
+ const rounds=(Array.isArray(history)?history:[]).filter(r=>r&&typeof r.id==='string'&&(Array.isArray(r.details)||(r.mode==='twentyfour'&&Number.isSafeInteger(r.leaves)))).sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0)||a.id.localeCompare(b.id));
  for(const r of rounds){if(seen.has(r.id))continue;seen.add(r.id);
+  if(r.mode==='twentyfour'){
+   rewards.push({id:r.id,date:r.date,solved:r.solved,total:r.leaves});continue;
+  }
   const filled=r.details.filter(q=>typeof q?.userAnswer==='string'&&q.userAnswer.trim()).length;
   const base=filled,completion=filled>=20?10:0,day=dayKey(r.date),daily=completion&&day&&!days.has(day)?10:0;
   if(completion&&day)days.add(day);

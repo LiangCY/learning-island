@@ -13,7 +13,7 @@ import {
   moveLine,
   questionText,
 } from './poetry.js';
-import { storage, loadHistory, loadPoetrySession } from './storage.js';
+import { storage, loadHistory, loadRewardHistory, loadPoetrySession } from './storage.js';
 import { GRADES, formatTime } from './math.js';
 import { PETS, roundGrowth } from './companions.js';
 import { gameRewards } from './game-wallet.js';
@@ -337,7 +337,7 @@ export function createPoetryUI({
         const history = loadHistory();
         if (!history.some((r) => r.id === current.id)) {
           const graded = gradePoetry(current.questions, current.answers);
-          const growth = roundGrowth(history, current.petId, graded.correct);
+          const growth = roundGrowth(loadRewardHistory(), current.petId, graded.correct);
           const record = {
             id: current.id,
             mode: 'poetry',

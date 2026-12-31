@@ -100,7 +100,7 @@ export function probabilities(count){
  const ratio=Math.max(0,Math.min(1,(count-low[0])/(high[0]-low[0])));
  return Object.fromEntries(Object.keys(RARITIES).map(key=>[key,low[1][key]+(high[1][key]-low[1][key])*ratio]));
 }
-export const intensity=round=>Array.isArray(round?.details)?round.details.filter(q=>typeof q.userAnswer==='string'&&q.userAnswer.trim()).length:0;
+export const intensity=round=>round?.mode==='twentyfour'?5:Array.isArray(round?.details)?round.details.filter(q=>typeof q.userAnswer==='string'&&q.userAnswer.trim()).length:0;
 // Backups may contain cards from retired decks. Check the saved draw independently of today's catalog.
 export function validDraw(d){
  return typeof d?.roundId==='string'&&d.roundId.length>0&&d.roundId.length<=100&&

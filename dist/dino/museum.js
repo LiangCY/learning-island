@@ -1,6 +1,6 @@
 import { species, parts, count, inventory, collect } from './collection.js';
 import { display, showPart, rock, strike, turn, release } from './exhibit.js';
-import { loadHistory, storage } from '../storage.js';
+import { loadRewardHistory, storage } from '../storage.js';
 import { normalizeCollection, pendingTickets } from '../cards.js';
 const symbols = {
   book: '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
@@ -32,7 +32,7 @@ export function mount({ root, params, go, sync, signal, chime }) {
   const main = $('main'),
     dialog = $('dialog'),
     nav = $('nav');
-  let state = inventory(loadHistory()),
+  let state = inventory(loadRewardHistory()),
     selected = state.latest ?? 0,
     detail = false,
     filter = 0,
@@ -47,13 +47,13 @@ export function mount({ root, params, go, sync, signal, chime }) {
     detail = true;
   }
   function refresh() {
-    state = inventory(loadHistory());
+    state = inventory(loadRewardHistory());
     if (!busy && !dialog.open) show();
   }
   window.addEventListener(
     'storage',
     (e) => {
-      if (e.key === 'math-island-v1:history' || e.key === null) {
+      if (e.key === 'math-island-v1:history' || e.key === 'math-island-v1:games' || e.key === null) {
         if (!busy && !dialog.open) refresh();
       }
     },
@@ -102,7 +102,7 @@ export function mount({ root, params, go, sync, signal, chime }) {
       icon('help') +
       '</button><button class="rewards" data-do="rewards">' +
       icon('gift') +
-      '练习奖励</button><button class="gold" data-do="open">' +
+      '我的奖励</button><button class="gold" data-do="open">' +
       stoneIcon +
       (state.pending ? '去拼装' : '开化石 <b>' + left() + '</b>') +
       '</button></div>';
@@ -252,15 +252,15 @@ export function mount({ root, params, go, sync, signal, chime }) {
     refresh();
   }
   function rewards() {
-    const tickets = pendingTickets(loadHistory(), normalizeCollection(storage.read('cards', {}))).length;
-    modal(`<div class="medal">${icon('gift')}</div><h2 id="popup">我的练习奖励</h2>
-   <p>每完成一轮练习，获得 1 次抽卡机会和 1 块化石。</p>
+    const tickets = pendingTickets(loadRewardHistory(), normalizeCollection(storage.read('cards', {}))).length;
+    modal(`<div class="medal">${icon('gift')}</div><h2 id="popup">我的奖励</h2>
+   <p>每轮练习送 1 次抽卡和 1 块化石。玩 24 点每答对 5 题也能选其中一份，每天最多选两份。</p>
    <div class="duo"><div>${icon('card')}可抽卡 <b>${tickets} 次</b></div><div>${stoneIcon}未开化石 <b>${left()} 块</b></div></div>
    <button class="gold wide" data-do="open">${state.pending ? '继续拼装' : '开化石'}</button>
    <button class="sub" data-do="cards">去抽卡背包</button>`);
   }
   function mine() {
-    state = inventory(loadHistory());
+    state = inventory(loadRewardHistory());
     if (state.pending) return reveal();
     if (!left() || total() === 48) {
       modal(

@@ -48,3 +48,13 @@ button.room-artwork:active{transform:translateX(-50%)}
 @media(max-width:600px){.game-directory{grid-template-columns:1fr;gap:18px}.game-lobby-heading{align-items:flex-start;flex-direction:column;gap:8px;margin-top:18px}.game-lobby-heading h2{font-size:1.05rem}.game-lobby-heading>span{font-size:.7rem}.game-entry-art{height:165px}.game-entry-copy{padding:21px}.game-entry-copy h3{font-size:1.25rem}.game-entry-copy p{font-size:.8rem}.game-entry-copy .primary{min-height:44px}}
 
 @media(max-width:600px){.lobby-title-play{display:block}}
+
+.game-entry-art.cover-twentyfour{display:flex;justify-content:center;background:#ddf3ee url('./twenty-four/island.png') center 64%/cover}
+.cover-twentyfour b{width:78px;height:108px;border-radius:12px;box-shadow:0 5px 0 #ece2c8,0 9px 15px #244e4440;background:#fffdf6;color:#155750;margin:0 -3px;padding:4px 9px;font:700 19px serif;transform:translateY(-7px) rotate(-5deg)}
+.cover-twentyfour b:nth-child(odd){color:#d34d42}
+.cover-twentyfour b:first-child{transform:translateY(5px) rotate(-15deg)}
+.cover-twentyfour b:nth-child(3){transform:translateY(-7px) rotate(5deg)}
+.cover-twentyfour b:last-child{transform:translateY(5px) rotate(15deg)}
+.cover-twentyfour strong{display:block;text-align:center;font:800 50px/1.1 'Avenir Next',sans-serif}
+body.playing24 .site-header,body.playing24 .site-footer{display:none}
+body.playing24 #app{max-width:none;width:100%;margin:0;padding:0}

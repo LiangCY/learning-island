@@ -5,7 +5,11 @@ export {validId as validGameId};
 
 export function gameRewards(history=[]){
  const seen=new Set();return (Array.isArray(history)?history:[]).flatMap(round=>{
-  if(typeof round?.id!=='string'||seen.has(round.id)||!Array.isArray(round.details))return [];
+  if(typeof round?.id!=='string'||seen.has(round.id))return [];
+  if(round.mode==='twentyfour'&&Number.isSafeInteger(round.coins)){
+   seen.add(round.id);return [{id:round.id,answered:round.solved,total:round.coins}];
+  }
+  if(!Array.isArray(round.details))return [];
   seen.add(round.id);const answered=round.details.filter(q=>typeof q?.userAnswer==='string'&&q.userAnswer.trim()).length;
   return [{id:round.id,answered,total:answered*COINS_PER_ANSWER}];
  });
