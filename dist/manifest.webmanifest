@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "学习探险岛",
+  "short_name": "学习探险岛",
+  "description": "练习口算和古诗词，陪伙伴成长，创造自己的小小世界。",
+  "lang": "zh-CN",
+  "start_url": "/#/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f9f2",
+  "theme_color": "#12796b",
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

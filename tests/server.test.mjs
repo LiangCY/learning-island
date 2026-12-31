@@ -6,12 +6,15 @@ import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 const project=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
-test('本地截图 API：自动保存 PNG，下载响应和非法请求校验',async()=>{
+test('本机 PWA 资源与截图 API：自动保存 PNG，下载响应和非法请求校验',async()=>{
  const temp=await mkdtemp(path.join(tmpdir(),'learning-island-report-test-'));
  const child=spawn(process.execPath,['server.mjs'],{cwd:project,env:{...process.env,PORT:'0',REPORTS_DIR:temp},stdio:['ignore','pipe','pipe']});
  try{
   const base=await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('服务器启动超时')),5000);child.on('error',reject);child.stdout.on('data',data=>{const match=String(data).match(/http:\/\/127\.0\.0\.1:\d+/);if(match){clearTimeout(timeout);resolve(match[0]);}});});
   assert.equal((await (await fetch(base+'/api/health')).json()).app,'math-island');
+  const manifest=await fetch(base+'/manifest.webmanifest');assert.equal(manifest.headers.get('content-type'),'application/manifest+json');assert.equal((await manifest.json()).display,'standalone');
+  assert.equal((await fetch(base+'/sw.js')).headers.get('cache-control'),'no-cache');
+  assert.equal((await fetch(base+'/offline-manifest.js')).status,200);
   const page=await fetch(base);assert.equal(page.status,200);assert.ok((await page.text()).includes('学习探险岛'));
   const id='12345678-1234-1234-1234-123456789abc';
   const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';

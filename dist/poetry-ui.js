@@ -14,7 +14,6 @@ import {
   questionText,
 } from './poetry.js';
 import { storage, loadHistory, loadPoetrySession } from './storage.js';
-import { randomId } from './ids.js';
 import { GRADES, formatTime } from './math.js';
 import { PETS, roundGrowth } from './companions.js';
 import { gameRewards } from './game-wallet.js';
@@ -242,7 +241,7 @@ export function createPoetryUI({
   }
   function start(questions) {
     const begin = () => {
-      const id = randomId(),
+      const id = crypto.randomUUID(),
         grade = library.get(questions[0].poemId).grade;
       const draft = {
         id,
