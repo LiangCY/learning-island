@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {createHash,webcrypto} from 'node:crypto';
 import {runInNewContext} from 'node:vm';
 import {offlineManifest,manifestSource} from '../scripts/prepare-pwa.mjs';
 
@@ -13,6 +14,10 @@ test('离线清单覆盖所有发布文件且版本对应当前内容，排除�
  for(const file of ['./','./app.js','./gomoku-worker.js','./backup.js','./poetry-data.js','./dino/museum.js'])assert.ok(generated.shell.includes(file),file);
  assert.ok(generated.assets.includes('./assets/companions/fox-v3.png'));
  assert.ok(!generated.assets.some(file=>file.startsWith('./assets/games/')||file.startsWith('./assets/cards/zootopia/')));
+ for(const file of [...generated.shell,...generated.assets]){
+  const bytes=await readFile(new URL(file==='./'?'index.html':file,dist));
+  assert.equal(generated.hashes[file],sha256(bytes),file);
+ }
  const manifest=JSON.parse(await text('manifest.webmanifest'));
  assert.equal(manifest.display,'standalone');
  for(const icon of manifest.icons){
@@ -46,37 +51,157 @@ for(const path of ['/','/s/demo/']){
  });
 }
 
-test('同源根目录与子目录安装离线缓存，升级只清理各自旧版',async()=>{
- const worker=await text('sw.js');
- const cachesByName=new Map();
- const caches={
-  open:async name=>({addAll:paths=>cachesByName.set(name,Array.from(paths))}),
-  keys:async()=>[...cachesByName.keys()],
-  delete:async name=>cachesByName.delete(name)
- };
- async function install(path,revision){
-  const scope='https://example.org'+path;
-  const handlers={};
-  const self={registration:{scope},clients:{claim(){}},addEventListener:(name,fn)=>{handlers[name]=fn;}};
-  const importScripts=file=>{
-   assert.equal(new URL(file,scope).href,scope+'offline-manifest.js');
-   self.OFFLINE_MANIFEST={...generated,revision};
-  };
-  runInNewContext(worker,{self,caches,importScripts,URL});
-  for(const event of ['install','activate']){
-   let pending;
-   handlers[event]({waitUntil:promise=>{pending=promise;}});
-   await pending;
+function sha256(content){return createHash('sha256').update(content).digest('hex');}
+const worker=await text('sw.js');
+const origin='https://example.org';
+const fixture={'./':'html','./app.js':'app','./assets/a.png':'a','./assets/b.png':'b'};
+const response=(file,content)=>new Response(content,{headers:{'Content-Type':file.endsWith('.png')?'image/png':'text/javascript'}});
+
+function storage(){
+ const stores=new Map();
+ const absolute=key=>new URL(key,origin).href;
+ return {
+  keys:async()=>[...stores.keys()],
+  delete:async name=>stores.delete(name),
+  async open(name){
+   if(!stores.has(name))stores.set(name,new Map());
+   const data=stores.get(name);
+   return {
+    keys:async()=>[...data.keys()].map(url=>({url})),
+    match:async key=>data.get(absolute(key))?.clone(),
+    put:async(key,value)=>data.set(absolute(key),value),
+    delete:async key=>data.delete(absolute(key))
+   };
   }
-  const entry=[...cachesByName].find(([,paths])=>paths.includes(path));
-  assert.ok(entry);
-  assert.deepEqual(entry[1],generated.shell.map(file=>new URL(file,scope).pathname));
-  return entry[0];
+ };
+}
+
+// Run the real service worker with a persistent cache and a separate network per release.
+function release(caches,path='/',files=fixture){
+ const scope=origin+path;
+ const handlers={},requests=[],windows=[];
+ const network={...files};
+ let skipped=false;
+ const self={
+  registration:{scope},location:new URL(scope),
+  clients:{claim(){},matchAll:async()=>windows},
+  skipWaiting(){skipped=true;},
+  addEventListener:(name,fn)=>(handlers[name]??=[]).push(fn)
+ };
+ const importScripts=file=>{
+  assert.equal(new URL(file,scope).href,scope+'offline-manifest.js');
+  self.OFFLINE_MANIFEST={
+   shell:Object.keys(files).filter(k=>!k.startsWith('./assets/')),
+   assets:Object.keys(files).filter(k=>k.startsWith('./assets/')),
+   hashes:Object.fromEntries(Object.entries(files).map(([key,body])=>[key,sha256(body)]))
+  };
+ };
+ class LocalRequest extends Request{
+  constructor(url,init){super(new URL(url,scope),init);}
  }
- const a=await install('/','old'),b=await install('/s/demo/','old');
- assert.notEqual(a,b);
- const c=await install('/','new');
- assert.deepEqual([...cachesByName.keys()],[b,c]);
- const d=await install('/s/demo/','new');
- assert.deepEqual([...cachesByName.keys()],[c,d]);
+ const fetch=async request=>{
+  assert.equal(request.cache,'reload');
+  assert.ok(request.url.startsWith(scope),request.url);
+  const file='./'+request.url.slice(scope.length);
+  requests.push(file);
+  if(!Object.hasOwn(network,file))return new Response(null,{status:404});
+  return response(file,network[file]);
+ };
+ runInNewContext(worker,{self,caches,importScripts,URL,Request:LocalRequest,Response,crypto:webcrypto,fetch,
+  setInterval,clearInterval,setTimeout});
+ async function dispatch(name,properties={}){
+  const pending=[];
+  for(const fn of handlers[name])fn({...properties,waitUntil:p=>pending.push(p)});
+  await Promise.all(pending);
+ }
+ return {
+  requests,network,windows,get skipped(){return skipped;},
+  install:()=>dispatch('install'),activate:()=>dispatch('activate'),
+  async read(file){
+   let result;
+   await dispatch('fetch',{request:new LocalRequest(file),respondWith:p=>{result=p;}});
+   return (await result).text();
+  },
+  async message(type,repair=false){
+   let last;
+   await dispatch('message',{data:{type,repair},source:{id:'here'},ports:[{postMessage:m=>{last=m;},close(){}}]});
+   return last;
+  }
+ };
+}
+
+test('同源根目录和子目录独立更新，只请求有变化的文件，激活后才清理旧内容',async()=>{
+ const caches=storage(),root=release(caches),sub=release(caches,'/s/demo/');
+ for(const sw of [root,sub]){
+  await sw.install();await sw.activate();
+  assert.deepEqual(sw.requests.sort(),['./','./app.js']);
+  assert.equal((await sw.message('prepare-offline')).type,'done');
+ }
+ const next=release(caches,'/',{...fixture,'./app.js':'updated'});
+ await next.install();
+ assert.deepEqual(next.requests,['./app.js']);
+ assert.equal(await root.read('./app.js'),'app');
+ await next.activate();
+ assert.equal(await next.read('./app.js'),'updated');
+ assert.equal(await sub.read('./app.js'),'app');
+ assert.equal(await next.read('./assets/a.png'),'a');
+ assert.deepEqual(next.requests,['./app.js']);
+ assert.equal((await caches.keys()).length,2);
+ const cache=await caches.open((await caches.keys())[0]);
+ assert.ok(!(await cache.keys()).some(({url})=>url.endsWith(sha256('app'))));
+});
+
+test('迁移旧版时按字节校验旧文件，复用匹配的图片，不提前删除旧缓存',async()=>{
+ const caches=storage(),name='learning-island-'+'a'.repeat(20);
+ const old=await caches.open(name);
+ for(const [file,body] of Object.entries(fixture))await old.put(file,response(file,body));
+ await old.put('./app.js',response('./app.js','old'));
+ const next=release(caches);
+ await next.install();
+ assert.deepEqual(next.requests,['./app.js']);
+ assert.ok((await caches.keys()).includes(name));
+ await next.activate();
+ assert.ok(!(await caches.keys()).includes(name));
+ const added=release(caches,'/',{...fixture,'./assets/c.png':'c','./assets/a.png':'new'});
+ await added.install();
+ assert.deepEqual(added.requests.sort(),['./assets/a.png','./assets/c.png']);
+});
+
+test('部分离线时只更新已用过的图片，未用过的仍按需加载',async()=>{
+ const caches=storage(),old=release(caches);
+ await old.install();await old.activate();
+ assert.equal(await old.read('./assets/a.png'),'a');
+ const next=release(caches,'/',{...fixture,'./assets/a.png':'new','./assets/b.png':'other'});
+ await next.install();await next.activate();
+ assert.deepEqual(next.requests,['./assets/a.png']);
+ assert.equal(await next.read('./assets/b.png'),'other');
+ assert.equal(await next.read('./assets/b.png'),'other');
+ assert.deepEqual(next.requests,['./assets/a.png','./assets/b.png']);
+});
+
+test('下载错误、内容过旧或修复失败均保留可用旧版，重试成功后再切换',async()=>{
+ const caches=storage(),old=release(caches);
+ await old.install();await old.activate();await old.message('prepare-offline');
+ const next=release(caches,'/',{...fixture,'./app.js':'v2'});
+ delete next.network['./app.js'];
+ await assert.rejects(next.install(),/文件校验失败/);
+ next.network['./app.js']='app';
+ await assert.rejects(next.install(),/文件校验失败/);
+ assert.equal(await old.read('./app.js'),'app');
+ delete old.network['./assets/a.png'];
+ assert.equal((await old.message('prepare-offline',true)).failed,1);
+ assert.equal(await old.read('./assets/a.png'),'a');
+ next.network['./app.js']='v2';
+ await next.install();await next.activate();
+ assert.equal(await next.read('./app.js'),'v2');
+});
+
+test('同一部署目录有其他窗口时延后切换，不影响另一目录',async()=>{
+ const sw=release(storage());
+ sw.windows.push({id:'here',url:origin+'/#/home'},{id:'other',url:origin+'/index.html#/practice'});
+ assert.equal(await sw.message('apply-update'),'busy');
+ assert.equal(sw.skipped,false);
+ sw.windows[1].url=origin+'/s/demo/#/practice';
+ await sw.message('apply-update');
+ assert.equal(sw.skipped,true);
 });

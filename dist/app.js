@@ -74,6 +74,7 @@ function renderRoute(route){
  else if(next==='practice')renderPractice();
  else if(next==='result')renderResult();
  window.scrollTo({top:0,behavior:'instant'});app.focus({preventScroll:true});
+ pwa.setView(next,params);
  return {view:next,params};
 }
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};
@@ -209,8 +210,8 @@ setInterval(()=>{if(session&&view==='practice'&&!session.paused){document.queryS
 window.addEventListener('pagehide',pauseClock);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&view==='practice'&&session){pauseClock();renderPractice();}});
 window.addEventListener('pageshow',()=>{if(view==='practice'&&session)renderPractice();});
-updateSound();router.start();
 const pwa=setupPWA();
+updateSound();router.start();
 document.querySelector('#device-tools').onclick=openDeviceTools;
 if(document.modelContext?.registerTool){const lifecycle=new AbortController();for(const tool of [
  {name:'read_practice_summary',title:'查看口算练习概况',description:'读取当前本地练习进度与历史概要，不包含答案。',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true},execute:()=>({view,unfinished:session?{grade:session.grade,total:session.questions.length,filled:session.answers.filter(a=>a.trim()).length,elapsedMs:Math.round(elapsed())}:null,completed:mathHistory().map(r=>({id:r.id,grade:r.grade,accuracy:r.accuracy,elapsedMs:r.elapsed}))})},
@@ -223,7 +224,7 @@ function openDeviceTools(){
  pauseClock();
  poetryUI.save();
  const content=document.querySelector('#modal-content');
- content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 75 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
+ content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 75 MB）</button><button class="secondary" id="check-update">检查更新</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
  modal.showModal();
  const preview=content.querySelector('#import-preview');
  const backupStatus=content.querySelector('#backup-status');
@@ -261,12 +262,20 @@ function openDeviceTools(){
  const offline=content.querySelector('#offline-status'),button=content.querySelector('#prepare-offline');
  offline.textContent=pwa.status();
  const repairButton=content.querySelector('#repair-images');
+ const check=content.querySelector('#check-update');
+ check.onclick=async()=>{
+  check.disabled=true;
+  offline.textContent='正在检查更新…';
+  const result=await pwa.check();
+  if(!button.disabled)offline.textContent=result;
+  check.disabled=false;
+ };
  async function prepareImages(repair){
-  button.disabled=true;repairButton.disabled=true;
+  button.disabled=true;repairButton.disabled=true;check.disabled=true;
   try{
    await pwa.prepare(message=>{offline.textContent=message;},{repair});
    if(repair){offline.textContent='图片缓存已修复，请关闭此窗口后重新打开页面。记录已保留。';}
-  }catch(error){offline.textContent=error.message;}finally{button.disabled=false;repairButton.disabled=false;}
+  }catch(error){offline.textContent=error.message;}finally{button.disabled=false;repairButton.disabled=false;check.disabled=false;}
  }
  button.onclick=()=>prepareImages(false);
  repairButton.onclick=()=>prepareImages(true);
