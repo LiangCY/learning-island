@@ -1,4 +1,4 @@
-const VIEWS=new Set(['home','practice','result','pets','cards','games','history','mistakes']);
+const VIEWS=new Set(['home','practice','result','pets','cards','museum','games','history','mistakes']);
 const STATE_KEY='learningIslandRouteIndex';
 
 export function parseRoute(hash=''){

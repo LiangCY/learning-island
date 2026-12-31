@@ -1,0 +1,89 @@
+.site-header nav {
+  gap: 3px;
+}
+.site-header .nav-btn {
+  padding-inline: 12px;
+}
+@media (max-width: 1100px) {
+  .site-header {
+    gap: 8px;
+  }
+  .site-header nav .nav-btn {
+    padding-inline: 7px;
+  }
+  .sound-label {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .site-header nav .nav-wide {
+    display: none;
+  }
+  .site-header nav .nav-short {
+    display: inline;
+  }
+  .site-header nav .nav-btn {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 720px) {
+  .site-header nav {
+    gap: 0;
+  }
+  .site-header nav .nav-btn {
+    padding: 12px 0;
+    min-width: 0;
+    flex: 1;
+  }
+}
+.fossil-reward {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-radius: 22px;
+  background: #fbf4df;
+  border: 1px solid #eddfbc;
+  padding: 22px 24px;
+  max-width: 940px;
+  margin: 16px auto 0;
+  color: #654625;
+}
+.fossil-badge {
+  width: 80px;
+  height: 80px;
+  flex: none;
+  border-radius: 50%;
+  background: url(/assets/dino/portraits.png) 0 0/400% 200%;
+  box-shadow:
+    0 0 0 4px #fff9e9,
+    0 3px 12px #76442235;
+}
+.fossil-reward h2 {
+  margin: 4px 0;
+  font-size: 1.25rem;
+}
+.fossil-reward p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+.fossil-reward .secondary {
+  margin-left: auto;
+  flex: none;
+}
+@media (max-width: 640px) {
+  .fossil-reward {
+    display: grid;
+    grid-template-columns: 54px 1fr;
+    gap: 14px;
+    padding: 18px;
+  }
+  .fossil-badge {
+    width: 54px;
+    height: 54px;
+  }
+  .fossil-reward .secondary {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+}

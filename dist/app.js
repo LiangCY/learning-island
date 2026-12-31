@@ -1,6 +1,8 @@
 import {LAYOUTS,layoutId,switchLayout} from './practice-layout.js';
 import {GRADES,MODES,CONFIG,generateQuestions,gradeQuestions,formatTime} from './math.js';
 import {storage,loadHistory,loadSession} from './storage.js';
+import {enterMuseum} from './dino/entry.js';
+import {rewardPanel,withHistoryLock} from './dino/collection.js';
 import {createCardUI} from './card-ui.js';
 import {createGamesUI} from './games-ui.js';
 import {gameRewards,COINS_PER_ANSWER} from './game-wallet.js';
@@ -40,7 +42,9 @@ function checkpoint(){if(!session)return;session.elapsed=elapsed();clock=perform
 function pauseClock(){if(session&&!session.paused){checkpoint();session.paused=true;storage.write('session',session);}}
 function resumeClock(){if(session){session.paused=false;clock=performance.now();storage.write('session',session);}}
 function go(next,params){return router.navigate({view:next,params:params||(next==='pets'?habitatUI.routeParams():next==='games'?gamesUI.routeParams():{})});}
+let leaveMuseum;
 function renderRoute(route){
+ leaveMuseum?.();leaveMuseum=null;
  let next=route.view,params=route.params||{};
  if(next==='practice'&&!session){next='home';params={};}
  if(next==='result'){
@@ -58,6 +62,7 @@ function renderRoute(route){
  else if(next==='mistakes')renderMistakes();
  else if(next==='pets'){habitatUI.openRoute(params);params=habitatUI.routeParams();}
  else if(next==='cards')cardUI.render();
+ else if(next==='museum')leaveMuseum=enterMuseum({app,params,go,chime,sync:(params,options)=>router.sync({view:'museum',params},options)});
  else if(next==='games'){gamesUI.openRoute(params);params=gamesUI.routeParams();}
  else if(next==='practice')renderPractice();
  else if(next==='result')renderResult();
@@ -123,13 +128,36 @@ function changePage(page){session.page=page;checkpoint();renderPractice();docume
 function nextPage(){const remaining=session.answers.slice(session.page*10,(session.page+1)*10).filter(a=>!a.trim()).length;if(remaining){toast(`这站还有 ${remaining} 题没填，之后也可以回来补上。`);}else{chime();toast(pickEncouragement());}changePage(session.page+1);}
 function pickEncouragement(){return ['又前进了一站，继续加油！','认真思考的小探险家，真棒！','新的风景就在下一站！'][Math.floor(Math.random()*3)];}
 function requestSubmit(){const blanks=session.answers.filter(a=>!a.trim()).length;confirmDialog(blanks?`还有 ${blanks} 题没有填答案`:'准备好结束这次探险了吗？',blanks?'空着的题目会计入未答题，也会放进错题背包。你可以返回继续检查。':'现在可以检查一下，交卷后就能看到成绩和解题提示。','交卷并批改',finishPractice);}
-function finishPractice(){pauseClock();const graded=gradeQuestions(session.questions,session.answers);const history=loadHistory(),growth=roundGrowth(history,session.petId,graded.correct);const record={id:session.id,cardTicket:true,layout:layoutId(session.layout),petId:growth.petId,skin:outfit.skin,growth,grade:session.grade,mode:session.mode,name:session.name,date:new Date().toISOString(),elapsed:Math.round(session.elapsed),...graded};history.unshift(record);if(!storage.write('history',history)){toast('这次成绩暂时没有保存，请重试交卷。');return;}session=null;storage.remove('session');go('result',{id:record.id});chime(true);confetti();if(growth.leveledUp)celebratePet(growth.petId);}
+async function finishPractice(){
+ pauseClock();
+ const current=session;
+ try{
+  await withHistoryLock(()=>{
+   if(!current||session!==current||view!=='practice')return;
+   const history=loadHistory();
+   const existing=history.find(r=>r.id===current.id);
+   let growth;
+   if(!existing){
+    const graded=gradeQuestions(current.questions,current.answers);
+    growth=roundGrowth(history,current.petId,graded.correct);
+    const record={id:current.id,cardTicket:true,fossilTicket:true,layout:layoutId(current.layout),petId:growth.petId,skin:outfit.skin,growth,grade:current.grade,mode:current.mode,name:current.name,date:new Date().toISOString(),elapsed:Math.round(current.elapsed),...graded};
+    history.unshift(record);
+    if(!storage.write('history',history)){toast('这次成绩暂时没有保存，请重试交卷。');return;}
+   }
+   session=null;
+   if(loadSession()?.id===current.id)storage.remove('session');
+   go('result',{id:current.id});
+   if(!existing){chime(true);confetti();if(growth.leveledUp)celebratePet(growth.petId);}
+  });
+ }catch(error){console.error(error);toast('交卷遇到问题，请查看探险记录后重试。');}
+}
 function dateLabel(date){return new Date(date).toLocaleString('zh-CN',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});}
 function resultTitle(r){return r.accuracy===100?'满星探险，漂亮完成！':r.accuracy>=80?'收获满满，继续闪光！':'认真走到终点，就很棒！';}
 function resultTopicSummary(r){const map=new Map();r.details.forEach(q=>{const stat=map.get(q.topic)||{total:0,correct:0};stat.total++;if(q.correct)stat.correct++;map.set(q.topic,stat);});return [...map].map(([t,s])=>`<div class="topic-stat"><span>${escapeHtml(t)}</span><strong>${s.correct} / ${s.total}</strong><div><i style="width:${s.correct/s.total*100}%"></i></div></div>`).join('');}
 function renderResult(){
- const r=result,miss=r.details.filter(q=>!q.correct),shown=showAll?r.details:miss;
- app.innerHTML=`<div class="result-intro"><div class="eyebrow"><span></span> ADVENTURE COMPLETE</div><h1>${resultTitle(r)}</h1><p>${escapeHtml(r.name)}，每一次练习，都让你离熟练更近一点。</p></div><section class="result-card"><div class="result-card-head"><span>✦ 学习探险岛 · 探险成绩单</span><span>${dateLabel(r.date)}</span></div><div class="result-main"><div class="score-block"><div class="earned-stars" aria-label="获得 ${r.stars} 颗星星">${[1,2,3].map(n=>`<span class="${n<=r.stars?'earned':''}">★</span>`).join('')}</div><strong>${r.accuracy}<small>%</small></strong><span>本轮正确率</span></div><div class="result-metrics"><div><strong>${r.correct}<small> / ${r.total}</small></strong><span>答对题目</span></div><div><strong>${formatTime(r.elapsed)}</strong><span>实际练习用时</span></div><div><strong>${r.wrong}</strong><span>答错题目</span></div><div><strong>${r.blank}</strong><span>未答题目</span></div></div></div><div class="result-card-bottom"><span>${GRADES[r.grade-1]}年级 · ${displayMode(r.mode,r.grade)} · ${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''}</span><span>每一步，都算进步。</span></div></section>${rewardCard(r)}${coinReward(r)}${gameCoinReward(r)}${cardUI.ticketPanel(r)}<div class="result-actions"><a id="download-card" class="primary" download="成绩截图.png">下载成绩截图</a>${miss.length?`<button id="retry-wrong" class="secondary">再练 ${miss.length} 道错题</button>`:''}<button id="new-adventure" class="secondary">开启新探险</button><button id="view-history" class="text-btn">查看探险记录</button></div><div class="result-lower"><section class="panel review-panel"><div class="panel-heading"><h2>${showAll?'本轮所有题目':miss.length?'把这些数字，再认识一次':'每一道题，都认真完成了'}</h2><button id="review-toggle" class="text-btn">${showAll?'只看错题':'查看全部题目'}</button></div>${shown.length?`<div class="review-list">${shown.map(q=>reviewRow(q,r.details.indexOf(q)+1)).join('')}</div>`:'<div class="all-correct"><span>✦</span><h3>本轮全对！</h3><p>把这份小小成就保存下来吧。</p></div>'}</section><aside class="panel"><h3>这次学会了什么</h3><div class="topic-stats">${resultTopicSummary(r)}</div><p class="result-tip">答错是发现新知识的机会。先看提示，再试着独立算一遍。</p><details class="card-preview"><summary>成绩截图已生成 · 预览</summary><img id="report-preview" alt="包含成绩、耗时和逐题批改的成绩截图"></details></aside></div>`;
+ const r=loadHistory().find(round=>round.id===result.id)||result,miss=r.details.filter(q=>!q.correct),shown=showAll?r.details:miss;
+ app.innerHTML=`<div class="result-intro"><div class="eyebrow"><span></span> ADVENTURE COMPLETE</div><h1>${resultTitle(r)}</h1><p>${escapeHtml(r.name)}，每一次练习，都让你离熟练更近一点。</p></div><section class="result-card"><div class="result-card-head"><span>✦ 学习探险岛 · 探险成绩单</span><span>${dateLabel(r.date)}</span></div><div class="result-main"><div class="score-block"><div class="earned-stars" aria-label="获得 ${r.stars} 颗星星">${[1,2,3].map(n=>`<span class="${n<=r.stars?'earned':''}">★</span>`).join('')}</div><strong>${r.accuracy}<small>%</small></strong><span>本轮正确率</span></div><div class="result-metrics"><div><strong>${r.correct}<small> / ${r.total}</small></strong><span>答对题目</span></div><div><strong>${formatTime(r.elapsed)}</strong><span>实际练习用时</span></div><div><strong>${r.wrong}</strong><span>答错题目</span></div><div><strong>${r.blank}</strong><span>未答题目</span></div></div></div><div class="result-card-bottom"><span>${GRADES[r.grade-1]}年级 · ${displayMode(r.mode,r.grade)} · ${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''}</span><span>每一步，都算进步。</span></div></section>${rewardCard(r)}${coinReward(r)}${gameCoinReward(r)}${cardUI.ticketPanel(r)}${rewardPanel(r)}<div class="result-actions"><a id="download-card" class="primary" download="成绩截图.png">下载成绩截图</a>${miss.length?`<button id="retry-wrong" class="secondary">再练 ${miss.length} 道错题</button>`:''}<button id="new-adventure" class="secondary">开启新探险</button><button id="view-history" class="text-btn">查看探险记录</button></div><div class="result-lower"><section class="panel review-panel"><div class="panel-heading"><h2>${showAll?'本轮所有题目':miss.length?'把这些数字，再认识一次':'每一道题，都认真完成了'}</h2><button id="review-toggle" class="text-btn">${showAll?'只看错题':'查看全部题目'}</button></div>${shown.length?`<div class="review-list">${shown.map(q=>reviewRow(q,r.details.indexOf(q)+1)).join('')}</div>`:'<div class="all-correct"><span>✦</span><h3>本轮全对！</h3><p>把这份小小成就保存下来吧。</p></div>'}</section><aside class="panel"><h3>这次学会了什么</h3><div class="topic-stats">${resultTopicSummary(r)}</div><p class="result-tip">答错是发现新知识的机会。先看提示，再试着独立算一遍。</p><details class="card-preview"><summary>成绩截图已生成 · 预览</summary><img id="report-preview" alt="包含成绩、耗时和逐题批改的成绩截图"></details></aside></div>`;
+ app.querySelector('#open-fossil')?.addEventListener('click',()=>go('museum',r.fossil?.installed?{specimen:r.fossil.i}:{open:r.id}));
  cardUI.bindTicket(r);document.querySelector('#reward-games')?.addEventListener('click',()=>go('games'));document.querySelector('#reward-home')?.addEventListener('click',()=>go('pets'));document.querySelector('#reward-pets')?.addEventListener('click',()=>go('pets'));const downloadLink=document.querySelector('#download-card');downloadLink.download=reportFilename(r);downloadLink.setAttribute('aria-busy','true');document.querySelector('#new-adventure').onclick=()=>go('home');document.querySelector('#view-history').onclick=()=>go('history');document.querySelector('#review-toggle').onclick=()=>{showAll=!showAll;renderResult();};if(miss.length)document.querySelector('#retry-wrong').onclick=()=>startPractice(miss.map(({userAnswer,correct,...q})=>q),r.grade);const reportPreview=document.querySelector('#report-preview');reportPet(r).decode().catch(()=>{}).then(()=>{downloadLink.href=createReport(r);reportPreview.src=createReport(r);downloadLink.removeAttribute('aria-busy');return saveLocalReport(r);}).then(url=>{downloadLink.href=`${url}?download=1&name=${encodeURIComponent(downloadLink.download)}`;}).catch(()=>{});
 }
 function reviewRow(q,index){return `<div class="review-row ${q.correct?'correct':'incorrect'}"><span class="review-mark">${q.correct?'✓':q.userAnswer.trim()?'×':'·'}</span><div><strong><span class="review-no">${index}.</span> ${escapeHtml(q.expression)}</strong><p>你的答案：<b>${escapeHtml(q.userAnswer)||'未填写'}</b> ${q.correct?'':' · 正确答案：<b>'+q.answer+'</b>'}</p>${q.correct?'':`<p class="explanation">${escapeHtml(q.explanation)}</p>`}</div></div>`;}
