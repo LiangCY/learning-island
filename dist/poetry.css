@@ -1,0 +1,678 @@
+.subject-tabs,
+.pv-toggle,
+.pv-grades {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.subject-tabs {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 22px;
+  box-shadow: 0 4px 14px #244d3210;
+}
+.subject-tabs a,
+.pv-grades button,
+.pv-toggle button {
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.subject-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 26px;
+}
+.subject-tabs b {
+  font:
+    bold 17px 'Kaiti SC',
+    serif;
+}
+.subject-tabs [aria-current],
+.pv-toggle [aria-pressed='true'],
+.pv-grades [aria-pressed='true'] {
+  color: white;
+  background: var(--teal);
+}
+.subject-tabs a:hover,
+.pv button:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+.pv {
+  --poet: 'Kaiti SC', 'STKaiti', 'Songti SC', serif;
+}
+.pv-row,
+.pv-bar,
+.pv-links,
+.pv-masks,
+.pv-buttons,
+.pv-earn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pv-links,
+.pv-masks,
+.pv-buttons,
+.pv-earn {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.pv-links {
+  gap: 22px;
+}
+.pv a,
+.pv .text-btn {
+  color: var(--teal-dark);
+  font-weight: 650;
+}
+.pv a:hover {
+  text-decoration: underline;
+}
+.pv-bar {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.pv-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.pv-index.panel {
+  padding: 19px 18px;
+}
+.pv-index h2 small,
+.pv-index p,
+.pv-setup small,
+.pv-item small,
+.pv-detail small,
+.pv-author,
+.pv-quiz p,
+.pv-results p {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 450;
+}
+.pv-index p {
+  margin: 4px 0 12px;
+}
+.pv-index h2 small {
+  margin-left: 6px;
+}
+.pv-list {
+  height: clamp(255px, 40vh, 440px);
+  overflow-y: auto;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pv-item {
+  display: flex;
+  align-items: stretch;
+  border-radius: 15px;
+  margin: 3px 0;
+  gap: 6px;
+}
+.pv-item.current {
+  background: var(--mint);
+  color: var(--teal-dark);
+}
+.pv-item button {
+  padding: 10px 12px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  border-radius: 14px;
+}
+.pv-item strong,
+.pv-item small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pv-item small {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.pv-item label {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  cursor: pointer;
+}
+.pv-item input {
+  accent-color: var(--teal);
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+.pv-setup {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 16px;
+}
+.pv-toggle {
+  border-radius: 14px;
+}
+.pv-toggle button {
+  font-size: 14px;
+  border-radius: 11px;
+  padding: 9px 12px;
+}
+.pv-setup button {
+  padding-inline: 11px;
+}
+.pv-setup .primary {
+  width: 100%;
+  margin: 14px 0 10px;
+  justify-content: center;
+  gap: 12px;
+}
+.pv-setup small {
+  text-align: center;
+  display: block;
+  font-size: 13px;
+}
+.pv-sheet {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(170deg, #fcf9ec, #fffdf5 53%, #f4f6e8);
+  border: 1px solid #e5e2c9;
+  border-radius: 26px;
+  text-align: center;
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  color: #25453e;
+}
+.pv-sheet:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/poetry-hills.svg') center bottom/100% auto no-repeat;
+}
+.pv-book {
+  font-size: 13px;
+  color: #627568;
+  letter-spacing: 1px;
+}
+.pv-pinyin {
+  font-size: 14px;
+  color: var(--teal-dark);
+  border-radius: 30px;
+  background: #fff9;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+}
+.pv-pinyin[aria-pressed='true'] {
+  background: var(--mint);
+}
+.pv-sheet h1,
+.pv-author,
+.pv-text,
+.pv-verse,
+.typo button,
+.fill button {
+  font-family: var(--poet);
+}
+.pv-sheet h1 {
+  font-size: clamp(24px, 2.35vw, 34px);
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  margin: 5px 0 10px;
+}
+.pv-sheet h1 small {
+  font-size: 0.56em;
+  letter-spacing: 0;
+}
+.pv-author {
+  font-size: 20px;
+  color: #677669;
+}
+.pv-text {
+  font-size: clamp(25px, 2.25vw, 33px);
+  display: grid;
+  gap: 14px;
+  margin: 28px auto 84px;
+  line-height: 1.28;
+}
+.pv-line {
+  white-space: nowrap;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+}
+.pv-sheet ruby,
+.pv-hidden {
+  display: inline-block;
+  position: relative;
+  min-width: 1.52em;
+  text-align: center;
+  padding-top: 0.65em;
+}
+.pv-sheet rt {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    500 0.44em/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  color: #48786e;
+}
+.pv-sheet.no-py rt {
+  display: none;
+}
+.pv-sheet.no-py ruby,
+.pv-sheet.no-py .pv-hidden {
+  padding-top: 0;
+  min-width: 1.3em;
+}
+.pv-hidden {
+  color: #609886;
+}
+.pv-punct {
+  width: 0.4em;
+}
+.pv-masks {
+  margin: 0 auto 0;
+}
+.pv-masks .secondary {
+  font-size: 14px;
+  padding: 10px 17px;
+  background: white;
+  min-height: 44px;
+  border-radius: 14px;
+}
+.pv-notes {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  margin-top: 16px;
+  padding: 20px 25px;
+}
+.pv-notes > div {
+  display: flex;
+  gap: 18px;
+  line-height: 1.85;
+}
+.pv-notes > div + div {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.pv-notes h3 {
+  color: var(--teal);
+  font-size: 16px;
+  flex: none;
+}
+.pv-quiz,
+.pv-results {
+  max-width: 810px;
+  margin: auto;
+}
+.pv-quiz progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--teal);
+  display: block;
+  margin: 18px 0;
+}
+.pv-quiz section {
+  text-align: center;
+}
+.pv-tag {
+  display: inline-block;
+  background: var(--mint);
+  padding: 7px 15px;
+  color: var(--teal-dark);
+  font-weight: 650;
+  border-radius: 25px;
+  font-size: 14px;
+}
+.pv-quiz h2,
+.pv-results .pv-sheet h1 {
+  margin: 18px 0 10px;
+}
+.pv-quiz p,
+.pv-results p {
+  font-size: 16px;
+}
+.pv-quiz h1 {
+  font-size: 24px;
+  margin-top: 25px;
+  letter-spacing: 0;
+}
+.pv-quiz h1.pv-verse {
+  font-size: clamp(26px, 4vw, 44px);
+  letter-spacing: 0.12em;
+}
+.pv-options {
+  display: grid;
+  gap: 12px;
+  max-width: 480px;
+  margin: 28px auto;
+}
+.pv-options button {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  min-height: 58px;
+  font-weight: 600;
+  font-size: 20px;
+}
+.pv-options button[aria-pressed='true'] {
+  background: var(--mint);
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+.pv-options.typo,
+.pv-options.fill {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.pv-options.typo button,
+.pv-options.fill button {
+  width: 2.1em;
+  font-size: clamp(23px, 4vw, 36px);
+  padding: 0;
+}
+.pv-options.order button {
+  position: relative;
+  padding: 8px 40px;
+  background: white;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  transition: transform 140ms ease;
+}
+.pv-options.order button:active {
+  transform: none;
+}
+.pv-options.order button.dragging {
+  z-index: 1;
+  cursor: grabbing;
+  background: var(--mint);
+  border-color: var(--teal);
+  box-shadow: 0 7px 18px #143f3630;
+  transition: none;
+}
+.pv-options.order b {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  line-height: 26px;
+  border-radius: 50%;
+  font-size: 15px;
+  color: var(--teal-dark);
+  background: var(--mint);
+}
+.pv-options.order span {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 21px;
+  background: radial-gradient(circle, var(--muted) 1.7px, transparent 2px) 0 0 / 7px 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-options.order button {
+    transition: none;
+  }
+}
+.pv-actions {
+  margin-top: 25px;
+}
+.pv-earn {
+  margin: 24px 0 64px;
+}
+.pv-earn a {
+  border-radius: 12px;
+  background: #fff9;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.pv-buttons .secondary {
+  background: white;
+}
+.pv-results .panel {
+  margin-top: 18px;
+}
+.pv-detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: start;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 18px;
+}
+.pv-detail a {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.pv-detail h3,
+.pv-detail p {
+  margin-top: 7px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pv-detail .ok {
+  color: var(--teal);
+}
+.pv-detail .miss {
+  color: var(--red);
+}
+@media (max-width: 960px) {
+  .pv-layout {
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 13px;
+  }
+  .pv-sheet {
+    padding: 14px;
+  }
+  .pv-index.panel {
+    padding: 13px;
+  }
+  .pv-toggle button,
+  .pv-grades button {
+    padding: 9px;
+  }
+  .pv-text {
+    margin-bottom: 60px;
+  }
+  .pv-masks {
+    gap: 5px;
+  }
+  .pv-sheet h1 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 760px) {
+  .subject-tabs a {
+    padding: 10px 14px;
+    font-size: 15px;
+  }
+  .pv-bar {
+    justify-content: center;
+  }
+  .pv-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .pv-layout > * {
+    width: 100%;
+  }
+  .pv-list {
+    display: flex;
+    height: auto;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .pv-item {
+    min-width: 194px;
+    max-width: 225px;
+  }
+  .pv-item label {
+    width: 36px;
+  }
+  .pv-index.panel {
+    padding: 10px 14px;
+  }
+  .pv-index p {
+    margin: 0 0 3px;
+    font-size: 12px;
+  }
+  .pv-index h2 {
+    font-size: 18px;
+  }
+  .pv-setup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 5px;
+    padding-top: 8px;
+  }
+  .pv-setup .primary {
+    width: auto;
+    margin: 0;
+    font-size: 14px;
+    min-height: 42px;
+    padding: 9px 12px;
+  }
+  .pv-setup .primary span,
+  .pv-setup small {
+    display: none;
+  }
+  .pv-setup b {
+    font-size: 13px;
+  }
+  .pv-setup .pv-row {
+    gap: 6px;
+  }
+  .pv-toggle button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .pv-grades {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+  }
+  .pv-grades button {
+    font-size: 13px;
+    padding: 10px 0;
+  }
+  .pv-links {
+    font-size: 14px;
+  }
+  .pv-text {
+    font-size: clamp(20px, 6.5vw, 28px);
+    margin: 20px auto 55px;
+  }
+  .pv-sheet:before {
+    background-size: 100% auto;
+  }
+  .pv-sheet h1 {
+    font-size: clamp(17px, 4.6vw, 23px);
+    letter-spacing: 0;
+  }
+  .pv-masks .secondary {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 7px 10px;
+  }
+  .pv-masks {
+    margin-inline: -9px;
+  }
+  .pv-notes {
+    padding: 16px;
+  }
+  .pv-notes > div {
+    gap: 10px;
+    font-size: 15px;
+  }
+  .pv-options.typo {
+    gap: 3px;
+  }
+  .pv-options.typo button {
+    flex: 1;
+    min-width: 0;
+    max-width: 48px;
+    min-height: 49px;
+  }
+  .pv-quiz h1 {
+    font-size: 20px;
+  }
+  .pv-quiz section,
+  .pv-results .panel {
+    padding: 16px;
+  }
+  .pv-results .pv-sheet h1 {
+    font-size: 28px;
+  }
+  .pv-quiz h2 {
+    font-size: 18px;
+  }
+  .pv-earn {
+    margin: 10px 0 30px;
+    gap: 5px;
+  }
+  .pv-earn a {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+.pv-sheet h1 rt,
+.pv-author rt {
+  font-size: max(11px, 0.44em);
+}
+.pv-author ruby {
+  min-width: 1.75em;
+}
+.pv-text {
+  margin-bottom: 72px;
+}
+.pv-sheet:before {
+  bottom: 0;
+}
+@media (max-width: 760px) {
+  .pv-sheet:before {
+    background-size: 100% 146px;
+  }
+  .pv-text {
+    margin-bottom: 78px;
+  }
+  .pv-list {
+    scroll-snap-type: x proximity;
+  }
+  .pv-item {
+    scroll-snap-align: center;
+  }
+  .pv-sheet h1 ruby {
+    padding-top: 0.84em;
+    min-width: 1.75em;
+  }
+}

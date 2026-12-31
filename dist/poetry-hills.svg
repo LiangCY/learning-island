@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" fill="none">
+<defs>
+ <linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#a2c5b0"/><stop offset=".9" stop-color="#e3eee0"/></linearGradient>
+ <linearGradient id="near" x2=".2" y2="1"><stop stop-color="#659c8c"/><stop offset="1" stop-color="#bed8c7"/></linearGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#dcece3"/><stop offset="1" stop-color="#adcfbf"/></linearGradient>
+ <path id="pine" d="M0 0l-3 12 2-1-5 7 3-1-5 8 5-2-7 10 9-3v6h2v-6l9 3-7-10 5 2-5-8 3 1-5-7 2 1Z"/>
+</defs>
+<circle cx="689" cy="118" r="42" fill="#e89369" opacity=".87"/>
+<path d="M598 132q22-6 52-4t45 5zm85 10q41-8 86 1z" fill="#fff9e9" opacity=".9"/>
+<path fill="url(#ridge)" d="M0 122l32 25 14-5q7-5 26 20l28 34 23-5 71 48 46 12 124 60H0zm800-25-46 65q-7 11-23 8l-28 33-37-19-19 15-7-1-39 30-12-5-53 35-94 34h358z"/>
+<path fill="url(#near)" d="M0 185l38 34 27-12 20 10 51 44 24-6 26 14 14-2 95 44H0zm800-41-22 22-17 37-32 30-17 16-32-16-37 25-29-7-48 41-42 19h276z"/>
+<path fill="url(#lake)" d="M0 299h800v61H0z"/>
+<path fill="#75a497" d="M0 238l52 13 73 39 51 7 56 12H0zm800-16-48 26-32 25-39 8-44 25h163z"/>
+<g fill="#4e8475"><use href="#pine" transform="translate(10 209) scale(1.8)"/><use href="#pine" transform="translate(33 222) scale(1.55)"/><use href="#pine" transform="translate(52 241)"/><use href="#pine" transform="translate(772 206) scale(1.6)"/><use href="#pine" transform="translate(753 230)"/><use href="#pine" transform="translate(735 239)"/><path d="M0 246q40 6 91 39l68 27 47 5H0zm800-4-43 15-26 22-28 5-59 29h156z"/></g>
+<path d="M75 326h75m34 3h90m-130 12h200m108-26h96m70 29h168m-55-19h36m-380 10h70" stroke="#fffef1" stroke-width="2" opacity=".74"/>
+<g stroke="#396966" stroke-width="2.3" stroke-linecap="round"><path d="M76 145q10 0 15 6 4-9 14-12m-52-16q7-1 12 3 2-7 8-9m46 15q7-1 10 3 4-7 11-7"/></g>
+<g transform="translate(96 0)"><path d="M541 322q30 3 71-3l-7 7q-43 5-58 0z" fill="#73523d"/><path d="m581 322-3-49q18 18 15 42z" fill="#fffbdf"/><path d="M578 322v-52" stroke="#765443" stroke-width="2"/>
+</g></svg>

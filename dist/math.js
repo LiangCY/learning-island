@@ -69,6 +69,9 @@ export function generateQuestions({grade=2,mode='mixed',count=60}={},rng=Math.ra
 export function isCorrect(value,answer){return typeof value==='string'&&/^\d+(\.\d+)?$/.test(value.trim())&&Number.isFinite(answer)&&Math.abs(Number(value.trim())-answer)<1e-7;}
 export function gradeQuestions(questions,answers){
   const details=questions.map((q,i)=>({...q,userAnswer:typeof answers[i]==='string'?answers[i]:'',correct:isCorrect(answers[i],q.answer)}));
+  return summarizeAnswers(details);
+}
+export function summarizeAnswers(details){
   const correct=details.filter(q=>q.correct).length,blank=details.filter(q=>!q.userAnswer.trim()).length;
   return {details,total:details.length,correct,wrong:details.length-correct-blank,blank,accuracy:Math.round(correct/details.length*100),stars:correct===details.length?3:correct/details.length>=.8?2:1};
 }
