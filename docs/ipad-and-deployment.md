@@ -23,6 +23,52 @@ npm test
 
 静态部署无需 `/api/reports`。成绩单在设备上生成、预览和下载 PNG；本机运行时原来的自动截图保存接口仍保留。
 
+## 更新花生壳站点
+
+主入口是 [eleven.gicp.fun](https://eleven.gicp.fun/)，[原短链](https://gicp.fun/s/gprquw/) 指向同一份托管内容。两个入口的浏览器存档分开保存，日常练习请固定用主入口。
+
+### 日常发布
+
+在已配置的电脑上，从项目根目录运行以下命令。正式发布会直接覆盖线上内容，包含当前工作区尚未提交的网页改动。只想检查时运行第一条即可。
+
+```bash
+npm run deploy:hsk -- --dry-run
+npm run deploy:hsk
+```
+
+两条命令都会先用花生壳账号查询有效站点，核对资源 ID 和名称 `learning-island.zip`，再执行 `npm run package:site` 和 `npm test`。通过后只压缩 `outputs/site/` 的内容，把产物保存到 `outputs/hsk/<离线版本>/learning-island.zip`。
+
+正式发布调用 `file-hosting update`，指定原资源 ID、入口 `index.html` 和非交互确认参数 `--yes`。不要用普通的 `host` 或 `deploy` 更新已有站点，这两个命令会创建新资源。脚本会比对主入口和原短链的首页、`app.js`、`sw.js`、`manifest.webmanifest` 及 `offline-manifest.js`，全部一致后输出发布版本。
+
+### 首次配置或更换电脑
+
+需要 Node.js 18+、npm、npx 和系统命令 `zip`，已在 macOS 上验证。项目通过 npx 调用固定版本的[花生壳 CLI](https://hsk.oray.com/doc/cli-setup.md)，无需全局安装或启动内网穿透。首次使用需联网下载 CLI。登录过期时只需重新执行登录命令，按提示在本机浏览器打开授权链接。
+
+```bash
+npm run hsk -- download
+npm run hsk -- auth login --method loopback --format json
+npm run hsk -- file-hosting list --name learning-island.zip --format json
+```
+
+在[网站托管控制台](https://console-hsk-ng.oray.com/zh/console/file-hosting?page=1&size=20)核对文件名、创建时间、短链与绑定域名。确认对应的 `resourceId` 后，将下面的占位文字替换为完整数字。ID 要按字符串保存，以免丢失精度。若资源重名，先确认目标再写入。
+
+```bash
+mkdir -p work
+printf '%s\n' '替换为已核对的资源ID' > work/hsk-resource-id
+```
+
+`work/` 和 `outputs/` 都已被 Git 忽略。账号登录态由 CLI 管理，项目中无需填写令牌或密码。
+
+### 核验与回退
+
+上传成功后，若网络超时或缓存尚未刷新，先运行以下命令。它只读取本地文件和公网内容，保留当前线上版本。
+
+```bash
+npm run deploy:hsk -- --verify-only
+```
+
+花生壳覆盖更新后无法直接找回旧文件，请保留已验证的版本 ZIP。需要回退时，在[网站托管控制台](https://console-hsk-ng.oray.com/zh/console/file-hosting?page=1&size=20)找到同一行的「更新」，上传旧版 ZIP。回退后按旧包中的 `offline-manifest.js` 核对线上版本。若浏览器仍显示旧页面，关闭该站点所有标签页及主屏幕应用后重新打开，避免清除存档。
+
 ## 在 iPad 添加到主屏幕
 
 1. 用 Safari 打开部署后的 HTTPS 地址。

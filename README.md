@@ -20,6 +20,14 @@ npm start
 
 ## iPad 与远程部署
 
+花生壳站点：[学习探险岛](https://eleven.gicp.fun/)。维护者完成[首次配置](docs/ipad-and-deployment.md#更新花生壳站点)后，可从项目根目录更新原站点。
+
+```bash
+npm run deploy:hsk -- --dry-run      # 打包、测试并预演，不上传
+npm run deploy:hsk                   # 覆盖现有站点并核验两个公网入口
+npm run deploy:hsk -- --verify-only  # 仅核对线上与本地发布包
+```
+
 - **长期使用**：运行 `npm run package:site`，将 `outputs/site/` 的内容发布到 HTTPS 网站根目录或子目录（如 `/learning-island/`），无需数据库或 Node.js 后端。iPad Safari → 分享 → 添加到主屏幕。
 - **搬迁记录**：原浏览器页脚「设备与存档」→ 导出全部存档 → 把 JSON 文件传到 iPad → 从主屏幕应用导入。导入会整份替换，先下载目标设备备份；两台设备轮流使用时传最新存档。
 - **完整离线**：「设备与存档」→ 准备全部离线素材。应用代码自动缓存，约 75 MB 图片按需缓存或主动下载；离线可玩所有游戏并生成成绩 PNG。

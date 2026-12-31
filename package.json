@@ -8,7 +8,9 @@
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
     "prepare:pwa": "node scripts/prepare-pwa.mjs",
-    "package:site": "node scripts/prepare-site.mjs"
+    "package:site": "node scripts/prepare-site.mjs",
+    "hsk": "npx --yes --ignore-scripts --registry=https://registry.npmjs.org --package=@aweray/hsk-cli@0.11.26 hsk-cli",
+    "deploy:hsk": "node scripts/deploy-hsk.mjs"
   },
   "engines": {
     "node": ">=18"
