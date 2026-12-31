@@ -6,19 +6,15 @@ import {
   linesOf,
   generatePoetry,
   mixOptions,
-  gradePoetry,
   poetryMistakes,
   joinOrder,
   orderLines,
   moveLine,
   questionText,
 } from './poetry.js';
-import { storage, loadHistory, loadRewardHistory, loadPoetrySession } from './storage.js';
-import { GRADES, formatTime } from './math.js';
-import { PETS, roundGrowth } from './companions.js';
-import { gameRewards } from './game-wallet.js';
-import { coinRewards } from './habitat.js';
-import { rewardPanel, withHistoryLock } from './dino/collection.js';
+import { loadHistory, loadPoetrySession } from './storage.js';
+import { GRADES } from './math.js';
+import { createQuiz, subjectTabs } from './quiz-ui.js';
 
 function bindOrder(list, lines, commit) {
   const rows = [...list.children];
@@ -76,11 +72,6 @@ function bindOrder(list, lines, commit) {
   }
 }
 
-export function subjectTabs(view, poetry = false) {
-  const href = view === 'home' ? '#/poetry' : '#/' + view + '?subject=poetry';
-  return `<div class="subject-tabs" role="group" aria-label="选择学科"><a href="#/${view}" ${poetry ? '' : 'aria-current="page"'}><b>＋</b>数学口算</a><a href="${href}" ${poetry ? 'aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></svg>语文古诗词</a></div>`;
-}
-
 function ruby(chars, syllables, hide = () => false) {
   let pos = 0;
   const py = syllables.split(' ');
@@ -106,19 +97,10 @@ function verses(p, mask) {
     .join('');
 }
 
-export function createPoetryUI({
-  app,
-  go,
-  chime,
-  confetti,
-  toast,
-  confirmDialog,
-  escapeHtml: esc,
-  cardUI,
-  getPet,
-  getName,
-  getGrade,
-}) {
+export function createPoetryUI(context) {
+  const {app, go, escapeHtml: esc, cardUI, getGrade} = context;
+  const quiz = createQuiz(context, {mode:'poetry', title:'诗词', load:loadPoetrySession, renderQuestion});
+  const {save, leave} = quiz;
   const $ = (selector) => app.querySelector(selector);
   const all = (selector) => app.querySelectorAll(selector);
   let grade,
@@ -126,23 +108,13 @@ export function createPoetryUI({
     selected = new Set(),
     count = 10,
     mask = 0,
-    showPy = true,
-    session,
-    started = 0;
+    showPy = true;
   const gradePoems = () => [...library.values()].filter((p) => p.grade === grade);
   const firstPoem = (g) => library.get([0, 4, 9, 45, 56, 33, 72][g]);
   const history = () => loadHistory().filter((r) => r.mode === 'poetry');
   const title = (p) => `《${poemName(p)}》`;
   function open(params) {
-    if (params.round) {
-      const saved = loadPoetrySession();
-      if (saved?.id === params.round) {
-        session = saved;
-        started = performance.now();
-        renderQuestion();
-        return { round: session.id };
-      }
-    }
+    if (quiz.resume(params.round)) return {round:params.round};
     const p = library.get(Number(params.id));
     const target = p?.grade || grade || getGrade();
     if (grade !== target) {
@@ -162,9 +134,9 @@ export function createPoetryUI({
       p = active,
       draft = loadPoetrySession();
     const mistakes = poetryMistakes(history()).length;
-    app.innerHTML = `${subjectTabs('home', true)}
+    app.innerHTML = `${subjectTabs('home', 'poetry')}
    <div class="pv">
-    ${draft ? `<div class="resume-banner"><div><strong>还有一轮古诗词练习</strong><small>已答 ${draft.answers.filter(Boolean).length} / ${draft.questions.length} 题</small></div><button class="secondary" id="pv-continue">继续练习</button></div>` : ''}
+    ${draft ? `<div class="resume-banner"><div><strong>还有一轮诗词练习</strong><small>已答 ${draft.answers.filter(Boolean).length} / ${draft.questions.length} 题</small></div><button class="secondary" id="pv-continue">继续练习</button></div>` : ''}
     <div class="pv-bar">
      <div class="pv-grades" role="group" aria-label="建议年级">${GRADES.map((g, i) => `<button aria-pressed="${grade === i + 1}" data-pgrade="${i + 1}">${g}年级</button>`).join('')}</div>
      <div class="pv-links"><a href="#/history?subject=poetry">练习记录</a><a href="#/mistakes?subject=poetry">错题背包 · ${mistakes}</a></div>
@@ -240,38 +212,9 @@ export function createPoetryUI({
     $('#pv-start').onclick = () => start(generatePoetry([...selected], count));
   }
   function start(questions) {
-    const begin = () => {
-      const id = crypto.randomUUID(),
-        grade = library.get(questions[0].poemId).grade;
-      const draft = {
-        id,
-        grade,
-        petId: getPet(),
-        name: getName(),
-        questions,
-        answers: questions.map(() => ''),
-        index: 0,
-        elapsed: 0,
-      };
-      if (storage.write('poetry-session', draft)) go('poetry', { round: id });
-    };
-    if (loadPoetrySession())
-      confirmDialog('重新开始古诗词练习？', '这会替换尚未完成的古诗词练习。', '重新开始', begin);
-    else begin();
+    quiz.start(questions, library.get(questions[0].poemId).grade);
   }
-  function save() {
-    if (!session) return;
-    const now = performance.now();
-    session.elapsed += now - started;
-    started = now;
-    if (loadPoetrySession()?.id === session.id) storage.write('poetry-session', session);
-  }
-  function leave({ saveDraft = true } = {}) {
-    if (saveDraft) save();
-    session = null;
-  }
-  window.addEventListener('pagehide', save);
-  function renderQuestion() {
+  function renderQuestion(session) {
     const { questions, index, answers } = session,
       q = questions[index],
       p = library.get(q.poemId);
@@ -304,67 +247,29 @@ export function createPoetryUI({
       bindOrder($('.pv-options.order'), options, (sorted, destination) => {
         answers[index] = joinOrder(sorted);
         save();
-        renderQuestion();
+        renderQuestion(session);
         $('.pv-options.order').children[destination].focus({ preventScroll: true });
       });
     for (const b of all('[data-option]'))
       b.onclick = () => {
         answers[index] = q.options[+b.dataset.option];
         save();
-        renderQuestion();
+        renderQuestion(session);
         app.querySelector('[data-option="' + b.dataset.option + '"]').focus({ preventScroll: true });
       };
     $('#pv-prev').onclick = () => move(-1);
     $('#pv-exit').onclick = () => go('poetry', { id: p.id });
     $('#pv-next').onclick = () => {
       if (order) answers[index] = joinOrder(options);
-      return index + 1 === questions.length ? submit() : move(1);
+      return index + 1 === questions.length ? quiz.submit($('#pv-next')) : move(1);
     };
     function move(delta) {
       session.index += delta;
       save();
-      renderQuestion();
+      renderQuestion(session);
       window.scrollTo(0, 0);
     }
   }
-  async function submit() {
-    const current = session;
-    $('#pv-next').disabled = true;
-    try {
-      await withHistoryLock(() => {
-        if (!session || current !== session) return;
-        save();
-        const history = loadHistory();
-        if (!history.some((r) => r.id === current.id)) {
-          const graded = gradePoetry(current.questions, current.answers);
-          const growth = roundGrowth(loadRewardHistory(), current.petId, graded.correct);
-          const record = {
-            id: current.id,
-            mode: 'poetry',
-            grade: current.grade,
-            name: current.name,
-            petId: current.petId,
-            elapsed: Math.round(current.elapsed),
-            date: new Date().toISOString(),
-            growth,
-            cardTicket: true,
-            fossilTicket: true,
-            ...graded,
-          };
-          if (!storage.write('history', [record, ...history])) throw Error('存储空间不足，请稍后再交卷。');
-        }
-        if (loadPoetrySession()?.id === current.id) storage.remove('poetry-session');
-        session = null;
-        go('result', { id: current.id });
-        chime(true);
-        confetti();
-      });
-    } catch (error) {
-      toast(error.message);
-      if (session) renderQuestion();
-    }
-  }
-
   function detail(q) {
     const p = library.get(q.poemId);
     return `<div class="pv-detail"><div><small>${labels[q.type]} · ${title(p)}</small><h3>${esc(questionText(q))}</h3>
@@ -373,17 +278,8 @@ export function createPoetryUI({
    <p>${esc(q.explanation)}</p></div><a href="#/poetry?id=${p.id}">读原诗 →</a></div>`;
   }
   function result(r) {
-    const allRounds = loadHistory(),
-      miss = r.details.filter((q) => !q.correct);
-    const leaves = coinRewards(allRounds).find((x) => x.id === r.id)?.total || 0;
-    const coins = gameRewards(allRounds).find((x) => x.id === r.id)?.total || 0;
-    app.innerHTML = `<div class="pv pv-results"><section class="pv-sheet">
-  <span class="pv-tag">古诗词 · ${GRADES[r.grade - 1]}年级</span>
-  <h1>答对 ${r.correct} / ${r.total} 题</h1>
-  <p>${r.accuracy}% 正确率　·　用时 ${formatTime(r.elapsed)}</p>
-  <div class="pv-earn"><a href="#/pets">${PETS[r.petId]?.name || '伙伴'} +${r.correct} 成长积分</a><a href="#/pets">+${leaves} 叶子币</a><a href="#/games">+${coins} 游戏币</a></div>
-  <div class="pv-buttons"><button class="secondary" id="pv-back">回诗词库</button>${miss.length ? `<button class="primary" id="pv-retry">重练错题 · ${miss.length}</button>` : ''}</div>
-  </section>${cardUI.ticketPanel(r)}${rewardPanel(r)}
+    const miss = r.details.filter(q => !q.correct);
+    app.innerHTML = `<div class="pv pv-results">${quiz.score(r,'回诗词库')}
   <section class="panel"><h2>逐题回顾</h2>${r.details.map(detail).join('')}</section></div>`;
     cardUI.bindTicket(r);
     $('#pv-back').onclick = () => go('poetry', { id: r.details[0].poemId });
@@ -391,7 +287,7 @@ export function createPoetryUI({
   }
   function mistakes() {
     const pending = poetryMistakes(history());
-    app.innerHTML = `${subjectTabs('mistakes', true)}<div class="pv pv-results"><h1>古诗词错题背包</h1>
+    app.innerHTML = `${subjectTabs('mistakes', 'poetry')}<div class="pv pv-results"><h1>诗词错题背包</h1>
   ${
     pending.length
       ? GRADES.map((g, i) => {

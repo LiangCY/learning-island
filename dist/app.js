@@ -1,4 +1,6 @@
-import {createPoetryUI,subjectTabs} from './poetry-ui.js';
+import {subjectTabs} from './quiz-ui.js';
+import {createThinkingUI} from './thinking-ui.js';
+import {createPoetryUI} from './poetry-ui.js';
 import {createBackup,parseBackup,restoreBackup,backupSummary,downloadBackup,MAX_BACKUP_BYTES} from './backup.js';
 import {setupPWA} from './pwa.js';
 import {LAYOUTS,layoutId,switchLayout} from './practice-layout.js';
@@ -31,8 +33,11 @@ const gamesUI=createGamesUI({app,getPet:()=>outfit.pet,modal,storage,history:loa
 const router=createHashRouter({render:renderRoute,beforeNavigate:()=>view!=='games'||gamesUI.beforeLeave()});
 const escapeHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const displayMode=(m,g=grade)=>g===2&&m==='multiply'?'乘除口诀':MODES[m]||'综合探险';
-const mathHistory=()=>loadHistory().filter(r=>r.mode!=='poetry');
-const poetryUI=createPoetryUI({app,go,toast,chime,confetti,confirmDialog,escapeHtml,cardUI,getGrade:()=>grade,getPet:()=>outfit.pet,getName:()=>explorerName.trim()||'小小探险家'});
+const mathHistory=()=>loadHistory().filter(r=>r.mode!=='poetry'&&r.mode!=='thinking');
+const quizContext={app,go,toast,chime,confetti,confirmDialog,escapeHtml,cardUI,getGrade:()=>grade,getPet:()=>outfit.pet,getName:()=>explorerName.trim()||'小小探险家'};
+const poetryUI=createPoetryUI(quizContext);
+const thinkingUI=createThinkingUI({...quizContext,petArt:()=>petArt(outfit.pet,growthFromHistory(loadRewardHistory())[outfit.pet].level)});
+let project='math';
 function savePrefs(){storage.write('prefs',{grade,mode,count,layout,name:explorerName,sound});}
 function toast(message){const box=document.querySelector('#toast');box.textContent=message;box.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>box.classList.remove('show'),3500);}
 window.addEventListener('storage-failed',()=>toast('浏览器暂时无法保存记录，请下载图片备份并检查存储空间。'));
@@ -51,6 +56,7 @@ let leaveMuseum;
 function renderRoute(route){
  leaveMuseum?.();leaveMuseum=null;
  poetryUI.leave();
+ thinkingUI.leave();
  let next=route.view,params=route.params||{};
  if(next==='practice'&&!session){next='home';params={};}
  if(next==='result'){
@@ -61,12 +67,26 @@ function renderRoute(route){
  if(view==='games'&&next!=='games')gamesUI.deactivate();
  view=next;
  if(modal.open)modal.close();
- const nav=next==='practice'||next==='poetry'?'home':next==='result'?'history':next;
+ const selected=next==='result'?result.mode:['history','mistakes'].includes(next)?params.subject:next;
+ if(['practice','home','history','mistakes','poetry','thinking','english','result'].includes(next)){
+  const key=['poetry','thinking','english'].includes(selected)?selected:'math';
+  if(project!==key)historyGrade='all';
+  project=key;
+ }
+ const nav=['practice','poetry','thinking','english'].includes(next)?'home':next==='result'?'history':next;
  document.querySelectorAll('[data-nav]').forEach(b=>{const active=b.dataset.nav===nav;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  if(next==='home')renderHome();
  else if(next==='poetry')params=poetryUI.open(params);
- else if(next==='history')renderHistory(params.subject==='poetry');
- else if(next==='mistakes')params.subject==='poetry'?poetryUI.mistakes():renderMistakes();
+ else if(next==='thinking')params=thinkingUI.open(params);
+ else if(project==='english'&&['english','history','mistakes'].includes(next)){
+  app.innerHTML=`${subjectTabs(next==='english'?'home':next,'english')}<section class="panel english-preview"><h1>英语</h1><p>练习准备中</p></section>`;
+ }
+ else if(next==='history')renderHistory();
+ else if(next==='mistakes') {
+  if(project==='poetry')poetryUI.mistakes();
+  else if(project==='thinking')thinkingUI.mistakes();
+  else renderMistakes();
+ }
  else if(next==='pets'){habitatUI.openRoute(params);params=habitatUI.routeParams();}
  else if(next==='cards')cardUI.render();
  else if(next==='museum')leaveMuseum=enterMuseum({app,params,go,chime,sync:(params,options)=>router.sync({view:'museum',params},options)});
@@ -77,7 +97,12 @@ function renderRoute(route){
  pwa.setView(next,params);
  return {view:next,params};
 }
-document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
+ const target=b.dataset.nav;
+ if(project!=='math'&&target==='home')return go(project);
+ if(project!=='math'&&['history','mistakes'].includes(target))return go(target,{subject:project});
+ go(target);
+});document.querySelector('.brand').onclick=e=>{e.preventDefault();go('home');};
 function startPractice(questions=null,reviewGrade=grade){const begin=()=>{const qs=questions||generateQuestions({grade,mode,count});session={id:crypto.randomUUID(),petId:outfit.pet,grade:questions?reviewGrade:grade,mode:questions?'review':mode,name:explorerName.trim()||'小小探险家',questions:qs.map((q,i)=>({...q,id:`q-${i+1}`})),answers:qs.map(()=>''),layout,page:0,elapsed:0,paused:false};clock=performance.now();checkpoint();go('practice');chime();};if(session)confirmDialog('开启新的探险？','当前未完成的探险会被替换。你也可以先回到首页继续上次练习。','开始新一轮',begin);else begin();}
 function resumePractice(){resumeClock();go('practice');}
 function renderHome(){const history=mathHistory();const answered=history.reduce((n,r)=>n+r.total,0);const stars=history.reduce((n,r)=>n+r.stars,0);const guide=grade===2&&mode==='multiply'?{topics:['1–9 的乘法口诀','约四分之一为口诀整除题','用乘法口诀，想出商'],samples:['7 × 8 = □','56 ÷ 7 = □','4 × 5 = □']}:CONFIG[grade];app.innerHTML=`${subjectTabs("home")}${session?`<div class="resume-banner"><div><strong>还有一段探险，等你继续</strong><small>${GRADES[session.grade-1]}年级${session.layout&&session.layout!=='sheet'?' · '+LAYOUTS[layoutId(session.layout)].name:''} · 已填 ${session.answers.filter(a=>a.trim()).length}/${session.questions.length} 题 · 用时 ${formatTime(session.elapsed)}</small></div><div class="resume-actions"><button id="discard" class="text-btn">重新准备</button><button id="resume" class="secondary">继续上次探险</button></div></div>`:''}<section class="hero"><div class="hero-copy"><div class="small-label">✦ 小小探险家，准备好了吗？</div><h1>把每一道口算，<br>变成一次<em>小探险。</em></h1><p>和${PETS[outfit.pet].name}一起出发，答对一题获得 1 成长积分。<br>每填答一题，再获 ${COINS_PER_ANSWER} 游戏币，交卷后去游戏乐园玩吧。</p><div class="hero-start"><button id="quick-start" class="primary">开始 ${count} 题探险</button><span>${GRADES[grade-1]}年级 · ${displayMode(mode)}</span></div></div>${homeCompanion()}</section><div class="content-grid"><section class="panel"><div class="panel-heading"><h2>准备你的探险</h2><span>选好难度，马上出发</span></div><div class="step-label"><span class="step-number">1</span>你在几年级？</div><div class="grade-grid">${GRADES.map((g,i)=>`<button class="grade-btn ${grade===i+1?'active':''}" data-grade="${i+1}" aria-pressed="${grade===i+1}"><strong>${g}</strong>年级</button>`).join('')}</div><div class="step-label"><span class="step-number">2</span>今天想挑战什么？</div><div class="mode-grid">${[['mixed','✦','综合探险','多种题型，一起挑战'],['addsub','±','加减训练','和加减法交朋友'],['multiply','×',grade===2?'乘除口诀':'乘除训练',grade===1?'二年级开启':grade===2?'乘法为主，少量除法':'把口诀练得更熟'],['missing','?','填空挑战','寻找消失的数字']].map(([m,ic,t,d])=>`<button class="mode-btn ${mode===m?'active':''}" data-mode="${m}" ${grade===1&&m==='multiply'?'disabled':''} aria-pressed="${mode===m}"><span class="mode-icon">${ic}</span><span><strong>${t}</strong><small>${d}</small></span></button>`).join('')}</div><div class="step-label"><span class="step-number">3</span>想怎么练习？</div>${layoutChoices(layout,'data-home-layout')}<div class="choice-line"><div><div class="step-label"><span class="step-number">4</span>这一轮，走多远？</div><div class="count-group">${[20,30,60].map(n=>`<button class="count-btn ${count===n?'active':''}" data-count="${n}">${n} 题${n===60?' · 标准':''}</button>`).join('')}</div></div><label class="name-field">探险家<input id="name" value="${escapeHtml(explorerName)}" maxlength="12" placeholder="小小探险家" aria-label="探险家名字"></label></div><div class="start-row"><p>${layout==='single'?'大字单题 · 按 Enter 继续':'每次 10 题 · 完成后自动批改'}<br>60 题，对应练习册正反面</p><button id="start" class="primary">开启今日探险</button></div></section><aside class="side-panel"><div class="eyebrow"><span></span> EXPLORER'S GUIDE</div><h3 class="handbook-title">${GRADES[grade-1]}年级 · 探险手册</h3><ul class="topic-list">${guide.topics.map(t=>`<li>${t}</li>`).join('')}</ul><div class="sample"><div class="sample-label">你会遇到这样的题目</div>${guide.samples.join('<br>')}</div><div class="tip"><span class="tip-icon">✧</span><p>算得慢一点也没关系，<br>想清楚，比抢着答更棒。</p></div></aside></div><section class="stats-strip" aria-label="我的探险数据"><div class="stat-box"><div class="stat-symbol">⚑</div><div><strong>${history.length} 次探险</strong><span>每一次出发都值得记录</span></div></div><div class="stat-box"><div class="stat-symbol">✓</div><div><strong>${answered} 道口算</strong><span>让进步一点一点积累</span></div></div><div class="stat-box"><div class="stat-symbol">✦</div><div><strong>${stars?stars+' 颗星星':'等你点亮'}</strong><span>完成探险，收集星星</span></div></div></section>`;app.querySelectorAll('[data-grade]').forEach(b=>b.onclick=()=>{grade=+b.dataset.grade;if(grade===1&&mode==='multiply')mode='mixed';savePrefs();renderHome()});app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;savePrefs();renderHome()});app.querySelectorAll('[data-count]').forEach(b=>b.onclick=()=>{count=+b.dataset.count;savePrefs();renderHome()});app.querySelectorAll('[data-home-layout]').forEach(b=>b.onclick=()=>{layout=b.dataset.homeLayout;savePrefs();renderHome();});document.querySelector('#name').oninput=e=>{explorerName=e.target.value;savePrefs();};document.querySelector('#start').onclick=()=>startPractice();document.querySelector('#quick-start').onclick=()=>startPractice();document.querySelector('#home-pet').onclick=()=>go('pets');if(session){document.querySelector('#resume').onclick=()=>resumePractice();document.querySelector('#discard').onclick=()=>confirmDialog('重新准备探险？','会放下这轮尚未完成的题目，已完成的历史记录会保留。','重新准备',()=>{session=null;storage.remove('session');renderHome();});}}
@@ -165,6 +190,7 @@ function resultTopicSummary(r){const map=new Map();r.details.forEach(q=>{const s
 function renderResult(){
  const r=loadHistory().find(round=>round.id===result.id)||result;
  if(r.mode==='poetry')poetryUI.result(r);
+ else if(r.mode==='thinking')thinkingUI.result(r);
  else renderMathResult(r);
  app.querySelector('#open-fossil')?.addEventListener('click',()=>go('museum',r.fossil?.installed?{specimen:r.fossil.i}:{open:r.id}));
 }
@@ -175,10 +201,10 @@ function renderMathResult(r){
 }
 function reviewRow(q,index){return `<div class="review-row ${q.correct?'correct':'incorrect'}"><span class="review-mark">${q.correct?'✓':q.userAnswer.trim()?'×':'·'}</span><div><strong><span class="review-no">${index}.</span> ${escapeHtml(q.expression)}</strong><p>你的答案：<b>${escapeHtml(q.userAnswer)||'未填写'}</b> ${q.correct?'':' · 正确答案：<b>'+q.answer+'</b>'}</p>${q.correct?'':`<p class="explanation">${escapeHtml(q.explanation)}</p>`}</div></div>`;}
 function getMistakes(){const last=new Map();for(const r of [...mathHistory()].reverse())for(const q of r.details){const key=`${r.grade}:${q.expression}`;if(q.correct)last.delete(key);else last.set(key,{...q,grade:r.grade,date:r.date});}return [...last.values()].reverse();}
-function renderHistory(isPoetry=false){
- const history=isPoetry?loadHistory().filter(r=>r.mode==='poetry'):mathHistory(),shown=historyGrade==='all'?history:history.filter(r=>r.grade===Number(historyGrade)),stars=history.reduce((n,r)=>n+r.stars,0);
- app.innerHTML=`${subjectTabs("history",isPoetry)}<section class="page-intro"><div><div class="eyebrow"><span></span> YOUR LITTLE ACHIEVEMENTS</div><h1>每一次探险，都有回响。</h1><p>留下练习的足迹，看见一点一点的进步。</p></div><div class="star-balance"><span>★</span><strong>${stars}</strong><small>收集的星星</small></div></section><section class="panel history-panel"><div class="panel-heading"><h2>探险记录 <small>· ${history.length} 次</small></h2><label class="filter-label">年级<select id="history-filter" aria-label="筛选历史年级"><option value="all">全部年级</option>${GRADES.map((g,i)=>`<option value="${i+1}" ${historyGrade===String(i+1)?'selected':''}>${g}年级</option>`).join('')}</select></label></div>${shown.length?`<div class="table-scroll"><table><thead><tr><th>探险时间 / 探险家</th><th>练习内容</th><th>正确率</th><th>用时</th><th>星星</th><th>成绩单</th></tr></thead><tbody>${shown.map(r=>`<tr><td><strong>${dateLabel(r.date)}</strong><small>${escapeHtml(r.name)}</small></td><td>${GRADES[r.grade-1]}年级 · ${isPoetry?"古诗词":displayMode(r.mode,r.grade)}<small>${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''} · 答对 ${r.correct} 题</small></td><td><span class="score-pill ${r.accuracy===100?'perfect':''}">${r.accuracy}%</span></td><td class="mono">${formatTime(r.elapsed)}</td><td class="mini-stars">${'★'.repeat(r.stars)}</td><td><button class="text-btn open-result" data-record="${escapeHtml(r.id)}">查看</button></td></tr>`).join('')}</tbody></table></div>`:emptyState('⚑',history.length?'这个年级还没有记录':'第一段探险，等你来写','完成一轮练习后，成绩和耗时会自动保存在这里。','出发去练习')}</section><p class="local-note">练习记录保存在此浏览器内。清理浏览器数据会移除记录，可在页脚「设备与存档」导出全部进度。</p>`;
- document.querySelector('#history-filter').onchange=e=>{historyGrade=e.target.value;renderHistory(isPoetry);};app.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{go('result',{id:b.dataset.record});});app.querySelector('.empty-start')?.addEventListener('click',()=>go(isPoetry?'poetry':'home'));
+function renderHistory(){
+ const history=project==='math'?mathHistory():loadHistory().filter(r=>r.mode===project),shown=historyGrade==='all'?history:history.filter(r=>r.grade===Number(historyGrade)),stars=history.reduce((n,r)=>n+r.stars,0);
+ app.innerHTML=`${subjectTabs("history",project)}<section class="page-intro"><div><div class="eyebrow"><span></span> YOUR LITTLE ACHIEVEMENTS</div><h1>每一次探险，都有回响。</h1><p>留下练习的足迹，看见一点一点的进步。</p></div><div class="star-balance"><span>★</span><strong>${stars}</strong><small>收集的星星</small></div></section><section class="panel history-panel"><div class="panel-heading"><h2>探险记录 <small>· ${history.length} 次</small></h2><label class="filter-label">年级<select id="history-filter" aria-label="筛选历史年级"><option value="all">全部年级</option>${GRADES.map((g,i)=>`<option value="${i+1}" ${historyGrade===String(i+1)?'selected':''}>${g}年级</option>`).join('')}</select></label></div>${shown.length?`<div class="table-scroll"><table><thead><tr><th>探险时间 / 探险家</th><th>练习内容</th><th>正确率</th><th>用时</th><th>星星</th><th>成绩单</th></tr></thead><tbody>${shown.map(r=>`<tr><td><strong>${dateLabel(r.date)}</strong><small>${escapeHtml(r.name)}</small></td><td>${GRADES[r.grade-1]}年级 · ${project==="poetry"?"诗词":project==="thinking"?"思维":displayMode(r.mode,r.grade)}<small>${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''} · 答对 ${r.correct} 题</small></td><td><span class="score-pill ${r.accuracy===100?'perfect':''}">${r.accuracy}%</span></td><td class="mono">${formatTime(r.elapsed)}</td><td class="mini-stars">${'★'.repeat(r.stars)}</td><td><button class="text-btn open-result" data-record="${escapeHtml(r.id)}">查看</button></td></tr>`).join('')}</tbody></table></div>`:emptyState('⚑',history.length?'这个年级还没有记录':'第一段探险，等你来写','完成一轮练习后，成绩和耗时会自动保存在这里。','出发去练习')}</section><p class="local-note">练习记录保存在此浏览器内。清理浏览器数据会移除记录，可在页脚「设备与存档」导出全部进度。</p>`;
+ document.querySelector('#history-filter').onchange=e=>{historyGrade=e.target.value;renderHistory();};app.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{go('result',{id:b.dataset.record});});app.querySelector('.empty-start')?.addEventListener('click',()=>go(project==='math'?'home':project));
 }
 function emptyState(symbol,title,description,label){return `<div class="empty-state"><span>${symbol}</span><h2>${title}</h2><p>${description}</p><button class="primary empty-start">${label}</button></div>`;}
 function renderMistakes(){
@@ -244,8 +270,9 @@ function openDeviceTools(){
  if(view==='games'&&gamesUI.routeParams().game&&!go('home'))return;
  pauseClock();
  poetryUI.save();
+ thinkingUI.save();
  const content=document.querySelector('#modal-content');
- content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section" id="version-panel"><h3>应用更新</h3><dl><dt>应用版本</dt><dd id="app-version"></dd><dt>更新状态</dt><dd id="update-status" role="status"></dd><dt>最近检查</dt><dd id="last-check"></dd></dl><div class="version-actions"><button class="secondary" id="check-update">检查更新</button><details><summary>查看更新内容</summary><ul></ul></details></div></section><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算和古诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 90 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
+ content.innerHTML=`<h2>设备与存档</h2><p>在 iPad Safari 中打开网址，点「分享 → 添加到主屏幕」；若出现「作为 Web App 打开」，保持开启。建议先添加，再从主屏幕导入存档。</p><section class="device-section" id="version-panel"><h3>应用更新</h3><dl><dt>应用版本</dt><dd id="app-version"></dd><dt>更新状态</dt><dd id="update-status" role="status"></dd><dt>最近检查</dt><dd id="last-check"></dd></dl><div class="version-actions"><button class="secondary" id="check-update">检查更新</button><details><summary>查看更新内容</summary><ul></ul></details></div></section><section class="device-section"><h3>带着进度换设备</h3><p>导出包含口算、思维和诗词进度、恐龙化石、伙伴、小屋、卡片、金币、游戏进度、画作和草稿。把 JSON 文件通过 AirDrop 或文件传到另一台设备，再在这里导入。</p><div class="device-actions"><button class="primary" id="export-save">导出全部存档</button><label class="secondary backup-picker">选择存档导入<input id="import-save" type="file" accept=".json,application/json"></label></div><p class="help-copy">导入会整份替换此设备的记录，不会合并。两台设备轮流使用时，每次都传最新的存档。</p><div id="backup-status" role="status"></div><div id="import-preview" aria-live="polite"></div></section><section class="device-section"><h3>离线使用</h3><p>联网打开会保存应用和用过的图片。准备好全部素材后，断网也能练习、玩游戏和查看画作。</p><div class="device-actions"><button class="secondary" id="prepare-offline">准备全部离线素材（约 90 MB）</button><button class="text-btn" id="repair-images">修复图片缓存</button></div><p class="help-copy">遇到缺图时可修复图片缓存。只重新下载图片，保留练习和游戏进度。</p><p id="offline-status" role="status"></p></section><div class="dialog-actions"><button class="secondary" id="close-device-tools">完成</button></div>`;
  modal.showModal();
  modal.scrollTop=0;
  const preview=content.querySelector('#import-preview');
@@ -264,7 +291,8 @@ function openDeviceTools(){
    const backup=parseBackup(text),summary=backupSummary(backup);
    const drafts=[];
    if(summary.math)drafts.push(`口算已答 ${summary.math.answered}/${summary.math.total} 题`);
-   if(summary.poetry)drafts.push(`古诗词第 ${summary.poetry.current} 题（共 ${summary.poetry.total} 题）`);
+   if(summary.thinking)drafts.push(`思维第 ${summary.thinking.current} 题（共 ${summary.thinking.total} 题）`);
+   if(summary.poetry)drafts.push(`诗词第 ${summary.poetry.current} 题（共 ${summary.poetry.total} 题）`);
    preview.innerHTML=`<div class="backup-preview"><strong>待导入：${summary.rounds} 次练习 · 累计获得 ${summary.fossils} 块化石</strong><p>${drafts.join('，')||'没有未完成的练习'}</p><p>导出时间：${escapeHtml(new Date(backup.exportedAt).toLocaleString('zh-CN'))}</p><p>此设备的全部记录将被替换。请先下载当前备份，确认文件已保存，再继续导入。</p><div class="device-actions"><button class="secondary" id="backup-before-import">下载当前备份</button><button class="primary" id="confirm-import" disabled>替换记录并导入</button></div><button class="text-btn" id="cancel-import">取消导入</button></div>`;
    const confirm=preview.querySelector('#confirm-import');
    preview.querySelector('#cancel-import').onclick=()=>preview.replaceChildren();
@@ -275,6 +303,7 @@ function openDeviceTools(){
      // A pagehide save from the current round could overwrite the imported draft with the same ID.
      session=null;
      poetryUI.leave({saveDraft:false});
+     thinkingUI.leave({saveDraft:false});
      location.hash='#/home';
      location.reload();
     }catch(error){preview.textContent=error.message;}

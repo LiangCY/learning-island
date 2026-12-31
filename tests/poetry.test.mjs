@@ -241,10 +241,11 @@ test('多篇覆盖、错题重练、奖励、口算隔离和备份往返', () =>
     rounds: 2,
     fossils: 1,
     math: null,
+    thinking: null,
     poetry: { current: 3, total: 10 },
   });
   draft.index = -1;
-  assert.throws(() => parseBackup(JSON.stringify(backup)), /古诗词/);
+  assert.throws(() => parseBackup(JSON.stringify(backup)), /诗词/);
   delete backup.data['poetry-session'];
   assert.equal(parseBackup(JSON.stringify(backup)).data['poetry-session'], null);
 });

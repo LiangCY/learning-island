@@ -87,6 +87,7 @@ test('完整存档跨设备往返：作品、草稿、购买、钱包、拼图�
     rounds: 1,
     fossils: 0,
     math: { answered: 20, total: 20 },
+    thinking: null,
     poetry: null,
   });
   assert.equal(target.getItem('unrelated'), '{"keep":true}');
@@ -164,7 +165,7 @@ test('覆盖会删除存档中不存在的旧进度；存储空间不足时恢�
   assert.equal(target.getItem(prefix + 'cards'), null);
   assert.equal(target.getItem('other'), '123');
   assert.deepEqual(JSON.parse(target.getItem(prefix + 'prefs')), { name: '新记录' });
-  assert.equal(SAVE_KEYS.length, 9);
+  assert.equal(SAVE_KEYS.length, 10);
   assert.ok(SAVE_KEYS.includes('poetry-session'));
 });
 
@@ -194,6 +195,7 @@ test('恢复当前游戏钱包、两科草稿和已抽卡的待拼化石，保�
     rounds: 1,
     fossils: 1,
     math: { answered: 20, total: 20 },
+    thinking: null,
     poetry: { current: 3, total: 10 },
   });
   const target = memory();
@@ -225,7 +227,7 @@ test('导入前拦截重复练习、损坏的化石、抽卡或钱包，不改�
   }
 });
 
-test('恢复未加入古诗词的旧版存档，清除目标设备旧草稿并保留口算', () => {
+test('恢复未加入诗词的旧版存档，清除目标设备旧草稿并保留口算', () => {
   const backup = createBackup(memory({ [prefix + 'session']: session }));
   delete backup.data['poetry-session'];
   const target = memory({ [prefix + 'poetry-session']: { id: 'old' } });

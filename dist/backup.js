@@ -1,5 +1,5 @@
 import { validPark } from './park/state.js';
-import { PREFIX, validHistoryRecord, validSession, validPoetrySession } from './storage.js';
+import { PREFIX, validHistoryRecord, validSession, validPoetrySession, validThinkingSession } from './storage.js';
 import { normalize24 } from './twenty-four/state.js';
 import { isPiece } from './dino/collection.js';
 import { validDraw } from './cards.js';
@@ -19,6 +19,7 @@ export const SAVE_KEYS = [
   'games',
   'game-editor',
   'poetry-session',
+  'thinking-session',
 ];
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
@@ -71,8 +72,8 @@ export function validateBackup(value) {
     !Number.isFinite(Date.parse(value.exportedAt))
   )
     throw Error('这不是受支持的学习探险岛存档。');
-  // Backups created before poetry have no separate draft.
-  if (!own(value.data, 'poetry-session')) value = { ...value, data: { ...value.data, 'poetry-session': null } };
+  // Older backups predate one or both separate drafts.
+  value = {...value, data: {'poetry-session': null, 'thinking-session': null, ...value.data}};
   if (
     Object.keys(value.data).some((key) => !SAVE_KEYS.includes(key)) ||
     SAVE_KEYS.some((key) => !own(value.data, key))
@@ -83,8 +84,10 @@ export function validateBackup(value) {
     if (data === null) continue;
     if (key === 'history') {
       validateHistory(data);
+    } else if (key === 'thinking-session') {
+      if (!validThinkingSession(data)) throw Error('思维练习存档不完整。');
     } else if (key === 'poetry-session') {
-      if (!validPoetrySession(data)) throw Error('古诗词练习存档不完整。');
+      if (!validPoetrySession(data)) throw Error('诗词练习存档不完整。');
     } else if (key === 'session') {
       if (!validSession(data)) throw Error('存档中的未完成练习不完整，无法导入。');
     } else if (!object(data)) throw Error('存档中的设置或游戏数据格式不正确。');
@@ -149,12 +152,14 @@ export function backupSummary(backup) {
   const data = validateBackup(backup).data;
   const rounds = data.history || [],
     math = data.session,
+    thinking = data['thinking-session'],
     poetry = data['poetry-session'];
   return {
     rounds: rounds.length,
     fossils: rounds.filter((r) => r.fossilTicket).length +
       (data.games?.modules?.twentyfour?.gifts?.filter(g => g.choice === 'fossil').length || 0),
     math: math ? { answered: math.answers.filter((a) => a.trim()).length, total: math.questions.length } : null,
+    thinking: thinking ? { current: thinking.index + 1, total: thinking.questions.length } : null,
     poetry: poetry ? { current: poetry.index + 1, total: poetry.questions.length } : null,
   };
 }

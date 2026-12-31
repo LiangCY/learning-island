@@ -17,7 +17,7 @@ function browser(hash=''){
 }
 
 test('全部页面和中文参数可编码往返，兼容旧首页锚点，无效路径回首页',()=>{
- for(const view of ['home','practice','result','pets','cards','museum','games','history','mistakes']){
+ for(const view of ['home','thinking','english','poetry','practice','result','pets','cards','museum','games','history','mistakes']){
   const route={view,params:{id:'作品 / 1?&',tab:'studio'}};
   assert.deepEqual(parseRoute(routeHash(route)),route);
  }

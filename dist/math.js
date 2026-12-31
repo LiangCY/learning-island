@@ -76,3 +76,9 @@ export function summarizeAnswers(details){
   return {details,total:details.length,correct,wrong:details.length-correct-blank,blank,accuracy:Math.round(correct/details.length*100),stars:correct===details.length?3:correct/details.length>=.8?2:1};
 }
 export function formatTime(ms){const seconds=Math.floor(Math.max(0,ms)/1000);return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;}
+export function gradeChoices(questions, answers) {
+  return summarizeAnswers(questions.map((q, i) => {
+    const userAnswer = answers[i] || '';
+    return { ...q, userAnswer, correct: userAnswer === q.answer };
+  }));
+}

@@ -1,5 +1,5 @@
 import { poems } from './poetry-data.js';
-import { summarizeAnswers } from './math.js';
+export { gradeChoices as gradePoetry } from './math.js';
 
 export const library = new Map(poems.map((p) => [p.id, p]));
 export const labels = {
@@ -157,14 +157,6 @@ export function validPoetryQuestion(q) {
   );
 }
 
-export function gradePoetry(questions, answers) {
-  return summarizeAnswers(
-    questions.map((q, i) => {
-      const userAnswer = answers[i] || '';
-      return { ...q, userAnswer, correct: userAnswer === q.answer };
-    }),
-  );
-}
 export function poetryMistakes(history) {
   const pending = new Map();
   for (const round of [...history].reverse()) {
