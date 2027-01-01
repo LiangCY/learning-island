@@ -241,7 +241,7 @@ test('已准备全部离线素材的设备，图片失败不阻塞代码更新�
 test('游戏大厅和浏览页面可更新，练习、单个游戏、拼图与考古需要等待',()=>{
  for(const view of ['home','cards','games','history','mistakes','poetry','thinking','english','pets'])assert.ok(updateSafe(view));
  for(const [view,params] of [['avatar'],['practice'],['poetry',{round:'test'}],['thinking',{round:'test'}],['games',{game:'twentyfour'}],
-  ['games',{game:'gomoku'}],['games',{tab:'studio'}],['games',{tab:'puzzle'}],['museum']])
+  ['games',{game:'gomoku'}],['games',{tab:'studio'}],['games',{tab:'puzzle'}],['museum'],['puzzles']])
   assert.equal(updateSafe(view,params),false);
 });
 

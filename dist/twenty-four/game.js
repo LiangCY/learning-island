@@ -1,5 +1,5 @@
 import { math24 } from './logic.js';
-import { levels, replay, saveTurn, giftStatus, chooseGift } from './state.js';
+import { dailyGiftLimit, levels, replay, saveTurn, giftStatus, chooseGift } from './state.js';
 import { COMPANION_ART } from '../companion-art-data.js';
 import { PETS, growthFromHistory } from '../companions.js';
 
@@ -127,20 +127,24 @@ function giftButton(){
 function gifts(){
  const {pending,full}=giftStatus(state);
  if(!pending.length){
-  modal('我的礼物', (full?'今天的两份礼物都拿到啦，明天再来吧！':'再答对 '+(5-state.progress)+' 题，就能选一次抽卡或一块化石。')+
-   '<b>每天最多两份</b>两种难度、两种模式一起算，不足 5 题可以留到明天。每题的成长、叶子币和游戏币照常领。',[['知道啦']]);
+  modal('我的礼物', (full?'今天的 '+dailyGiftLimit+' 份礼物都拿到啦，明天再来吧！':'再答对 '+(5-state.progress)+' 题，就能从抽卡、化石和拼图碎片里选一份。')+
+   '<b>每天最多 '+dailyGiftLimit+' 份</b>两种难度、两种模式一起算，不足 5 题可以留到明天。每题的成长、叶子币和游戏币照常领。',[['知道啦']]);
   return;
  }
  async function claim(choice){
   if(!await commit(s=>chooseGift(s,pending.at(-1).id,choice)))return;
   giftButton();chime(true);
-  const card=choice==='card';
-  modal(card?'抽卡机会 +1':'化石 +1',card?'已存进「收集」里的「卡牌」。':'已存进考古馆的化石背包。',
+  const [title,message,action,view]={
+   card:['抽卡机会 +1','已存进「收集」里的「卡牌」。','去抽卡','cards'],
+   fossil:['化石 +1','已存进考古馆的化石背包。','去开化石','museum'],
+   puzzle:['拼图碎片 +1','已存进「收集」里的「拼图」。拼满九格就能穿上新套装。','去拼图','puzzles'],
+  }[choice];
+  modal(title,message,
    [[giftStatus(state).pending.length?'再选一份':'继续玩',()=>{if(giftStatus(state).pending.length)gifts()}],
-    [card?'去抽卡':'去开化石',()=>card?go('cards',{}):go('museum',{open:pending.at(-1).id})]]);
+    [action,()=>go(view,choice==='fossil'?{open:pending.at(-1).id}:{})]]);
  }
- modal('答对 5 题啦！','两种难度一起算。挑一份礼物，也可以稍后再选。',
-  [['抽卡一次',()=>claim('card')],['化石一块',()=>claim('fossil')],['稍后再选']]);
+ modal('答对 5 题啦！','三份礼物选一份，也可以稍后再选。',
+  [['抽卡一次',()=>claim('card')],['化石一块',()=>claim('fossil')],['拼图碎片',()=>claim('puzzle')],['稍后再选']]);
  byId('actions').className='gifts';
 }
 function say(text,error=false){

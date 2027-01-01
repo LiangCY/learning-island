@@ -1,6 +1,7 @@
+import { suitFor, puzzleInventory } from './avatar/puzzles.js';
 import { validPark } from './park/state.js';
 import { PREFIX, validHistoryRecord, validSession, validPoetrySession, validThinkingSession } from './storage.js';
-import { normalize24 } from './twenty-four/state.js';
+import { normalize24, rewardHistory } from './twenty-four/state.js';
 import { isPiece } from './dino/collection.js';
 import { validDraw } from './cards.js';
 import { GAME_SAVE_VERSION } from './game-platform.js';
@@ -31,6 +32,7 @@ function validateHistory(rounds) {
   for (const r of rounds) {
     if (!r.id || ids.has(r.id)) throw Error('练习编号缺失或重复，无法导入。');
     ids.add(r.id);
+    if (own(r, 'puzzle') && r.puzzle !== '' && !suitFor(r.puzzle)) throw Error('无法识别拼图套装。');
     if (own(r, 'fossil') && (r.fossilTicket !== true || !isPiece(r.fossil)))
       throw Error('存档中的恐龙化石记录不完整，无法导入。');
   }
@@ -57,6 +59,7 @@ function validateGames(games) {
         clean.progress !== state.progress || clean.revision !== state.revision ||
         !object(state.free) || Object.keys(clean.free).length !== Object.keys(state.free).length ||
         clean.gifts.some(g => Number(g.id.slice(3)) > state.revision ||
+          (own(g,'puzzle') && (g.choice !== 'puzzle' || !suitFor(g.puzzle))) ||
           (own(g,'fossil') && (g.choice !== 'fossil' || !isPiece(g.fossil)))))
       throw Error('24 点存档或礼物记录不完整，无法导入。');
   }
@@ -93,6 +96,8 @@ export function validateBackup(value) {
     } else if (!object(data)) throw Error('存档中的设置或游戏数据格式不正确。');
   }
   validateGames(value.data.games);
+  const rewards = rewardHistory(value.data.history || [], value.data.games);
+  if (Object.values(puzzleInventory(rewards).counts).some(n => n > 9)) throw Error('套装碎片超过九块。');
   const cards = value.data.cards;
   if (
     cards &&
@@ -156,6 +161,7 @@ export function backupSummary(backup) {
     poetry = data['poetry-session'];
   return {
     rounds: rounds.length,
+    pieces: rewardHistory(rounds, data.games).filter(r => r.puzzle !== undefined).length,
     fossils: rounds.filter((r) => r.fossilTicket).length +
       (data.games?.modules?.twentyfour?.gifts?.filter(g => g.choice === 'fossil').length || 0),
     math: math ? { answered: math.answers.filter((a) => a.trim()).length, total: math.questions.length } : null,

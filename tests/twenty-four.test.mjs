@@ -96,15 +96,42 @@ test('按上海日期跨天续进度，礼物上限按解锁日计算，满额�
  win(state,1,{date:tomorrow});
  assert.equal(state.gifts.length,1);
  assert.equal(giftStatus(state,date).pending.length,1);
- win(state,12,{date:tomorrow});
+ win(state,9,{date:tomorrow});
  assert.equal(state.gifts.length,2);
+ assert.equal(giftStatus(state,tomorrow).full,false);
+ win(state,5,{date:tomorrow});
+ assert.equal(state.gifts.length,3);
+ assert.ok(giftStatus(state,tomorrow).full);
+ win(state,5,{date:tomorrow});
+ assert.equal(state.gifts.length,3);
  assert.equal(state.progress,0);
  assert.ok(giftStatus(state,tomorrow).full);
- assert.equal(gameEarnings(rows(state)),120+17*4);
- assert.equal(earnedCoins(rows(state)),80+17*2);
- assert.equal(growthFromHistory(rows(state)).rabbit.points,17);
- win(state,5,{date:'2026-06-26T01:00:00Z'});
+ assert.equal(gameEarnings(rows(state)),120+24*4);
+ assert.equal(earnedCoins(rows(state)),80+24*2);
+ assert.equal(growthFromHistory(rows(state)).rabbit.points,24);
+ const next='2026-06-26T01:00:00Z';
+ assert.equal(giftStatus(state,next).full,false);
+ chooseGift(state,state.gifts[0].id,'card');
+ win(state,15,{date:next});
+ assert.equal(state.gifts.length,6);
+ assert.equal(giftStatus(state,next).pending.length,5);
+ assert.equal(giftStatus(state,next).full,true);
+});
+test('旧版当天两份礼物仍可继续答题解锁第三份，领取不重置上限',()=>{
+ const old=win(normalize24(),10);
+ chooseGift(old,old.gifts[1].id,'card');
+ const state=normalize24(JSON.parse(JSON.stringify(old)));
+ assert.equal(giftStatus(state,date).full,false);
+ win(state,4,turn('advanced'));
+ assert.equal(state.progress,4);
+ for(let n=1;n<=3;n++)saveTurn(state,state.revision,turn('basic',false,n));
  assert.equal(state.gifts.length,3);
+ chooseGift(state,state.gifts[1].id,'fossil');
+ chooseGift(state,state.gifts[0].id,'puzzle');
+ assert.deepEqual(giftStatus(state,date),{pending:[],full:true});
+ win(state,5);
+ assert.deepEqual(state.gifts.map(g=>g.choice),['puzzle','fossil','card']);
+ assert.equal(state.progress,0);
 });
 test('两种模式与难度共用进度，成长跟随伙伴，奖励不触发练习首轮加成',()=>{
  const state=win(normalize24(),4);
@@ -121,7 +148,7 @@ test('两种模式与难度共用进度，成长跟随伙伴，奖励不触发�
  assert.equal(inventory(all).unused.length,0);
  assert.equal(pendingTickets(all,normalizeCollection({})).length,0);
 });
-test('礼物二选一，抽卡单次兑换，化石与练习共用骨架，只写入所属存档，失败可重试',async()=>{
+test('礼物三选一，抽卡单次兑换，化石与练习共用骨架，只写入所属存档，失败可重试',async()=>{
  const state=win(normalize24(),10);
  const [a,b]=state.gifts;
  chooseGift(state,a.id,'card');
@@ -172,4 +199,30 @@ test('实际货架与钱包：5 题基础可选 10 款，10 题可给小屋买�
  assert.equal(wallet(house,history()).balance,0);
  assert.equal(service.wallet().balance,140);
  assert.equal(game.read().gifts.length,2);
+});
+
+test('24 点选拼图只得一块，能和八轮练习合成套装，失败与刷新均不重复领取', async () => {
+  const { placePiece, puzzleInventory } = await import('../dist/avatar/puzzles.js');
+  const { rewards, unlockedAvatar } = await import('../dist/avatar.js');
+  const state=win(normalize24(),5);
+  const id=state.gifts[0].id;
+  chooseGift(state,id,'puzzle');
+  for (const choice of ['card','fossil','puzzle']) assert.throws(()=>chooseGift(state,id,choice),/选过/);
+  const data={games:{version:3,wallet:{purchases:[]},modules:{twentyfour:state}}};
+  const store={read:(k,f)=>structuredClone(data[k]??f),write(k,value){assert.equal(k,'games');data[k]=value;return true}};
+  assert.equal(pendingTickets(rows(state),normalizeCollection({})).length,0);
+  assert.deepEqual(inventory(rows(state)).unused,[]);
+  assert.deepEqual(puzzleInventory(rows(state)).unused,[id]);
+  await assert.rejects(placePiece({...store,write:()=>false},'jelly',id,null),/未使用/);
+  assert.equal(data.games.modules.twentyfour.gifts[0].puzzle,undefined);
+  const eight=Array.from({length:8},(_,i)=>({id:String(i),puzzle:'jelly'}));
+  data.history=eight;
+  assert.equal((await placePiece(store,'jelly',id,null)).counts.jelly,9);
+  await assert.rejects(placePiece(store,'berry',id,null));
+  assert.deepEqual(data.history,eight);
+  assert.equal(unlockedAvatar({suit:'jelly'},rewards({},rewardHistory(eight,data.games))).suit,'jelly');
+  const backup=createBackup({getItem:k=>k.endsWith(':games')?JSON.stringify(data.games):null});
+  assert.equal(backupSummary(parseBackup(JSON.stringify(backup))).pieces,1);
+  backup.data.games.modules.twentyfour.gifts[0].choice='card';
+  assert.throws(()=>parseBackup(JSON.stringify(backup)),/24 点/);
 });

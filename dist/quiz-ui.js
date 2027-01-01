@@ -4,6 +4,7 @@ import { avatarArt } from './avatar.js';
 import { PETS, roundGrowth } from './companions.js';
 import { gameRewards } from './game-wallet.js';
 import { coinRewards } from './habitat.js';
+import { puzzleReward } from './puzzle-ui.js';
 import { rewardPanel, withHistoryLock } from './dino/collection.js';
 
 export function subjectTabs(view, project = 'math') {
@@ -80,7 +81,7 @@ export function createQuiz({go, confirmDialog, getName, getPet, getAvatar, toast
           const record = {
             id: current.id, mode, grade: current.grade, name: current.name, petId: current.petId, avatar: getAvatar(),
             elapsed: Math.round(current.elapsed), date: new Date().toISOString(), growth,
-            cardTicket: true, fossilTicket: true, ...graded,
+            cardTicket: true, fossilTicket: true, puzzle: '', ...graded,
           };
           if (!storage.write('history', [record, ...history])) throw Error('存储空间不足，请稍后再交卷。');
         }
@@ -106,7 +107,7 @@ export function createQuiz({go, confirmDialog, getName, getPet, getAvatar, toast
       <p>${r.accuracy}% 正确率　·　用时 ${formatTime(r.elapsed)}</p>
       <div class="pv-earn"><a href="#/pets">${PETS[r.petId]?.name || '伙伴'} +${r.correct} 成长积分</a><a href="#/pets">+${leaves} 叶子币</a><a href="#/games">+${coins} 游戏币</a></div>
       <div class="pv-buttons"><button class="secondary" id="pv-back">${back}</button>${miss ? `<button class="primary" id="pv-retry">重练错题 · ${miss}</button>` : ''}</div>
-      </section>${cardUI.ticketPanel(r)}${rewardPanel(r)}`;
+      </section>${cardUI.ticketPanel(r)}${rewardPanel(r)}${puzzleReward(r)}`;
   }
   return {start, resume, save, leave, submit, score};
 }

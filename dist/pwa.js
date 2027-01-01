@@ -2,7 +2,7 @@ import {version,changes} from './release.js';
 
 export function updateSafe(view,params={}){
  if(view==='games')return !params.game&&!params.tab;
- return view!=='avatar'&&view!=='practice'&&view!=='museum'&&!((view==='poetry'||view==='thinking')&&params.round);
+ return view!=='avatar'&&view!=='practice'&&view!=='museum'&&view!=='puzzles'&&!((view==='poetry'||view==='thinking')&&params.round);
 }
 
 export function setupPWA(){

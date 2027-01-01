@@ -1,3 +1,5 @@
+import { suitFor } from './puzzles.js';
+
 // Indices are saved with each round. Append new choices rather than reordering them.
 export const palettes = {
   skin: 'ffddc4 ffd0a5 f5ba8b e7a478 d98f62 c17a55 a76240 874a34 683728 49281f',
@@ -242,6 +244,7 @@ export function look(value, owned) {
       const n = value?.[k];
       result[k] = Number.isInteger(n) && Math.abs(n) <= 5 ? n : 0;
     }
+  if (suitFor(value?.suit)) result.suit = value.suit;
   return result;
 }
 export function basket(avatar, owned) {
@@ -573,6 +576,7 @@ export const sets = [
 export const wardrobeParts = [...groups.穿搭, ...groups.配饰];
 export function dressSet(current, styles) {
   const result = { ...current };
+  delete result.suit;
   for (const key of wardrobeParts) {
     result[key] = styles[key] ?? 0;
     result[key + 'Color'] = styles[key + 'Color'] ?? slots[key].tint;

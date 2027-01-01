@@ -86,6 +86,7 @@ test('完整存档跨设备往返：作品、草稿、购买、钱包、拼图�
   assert.deepEqual(backupSummary(backup), {
     rounds: 1,
     fossils: 0,
+    pieces: 0,
     math: { answered: 20, total: 20 },
     thinking: null,
     poetry: null,
@@ -194,6 +195,7 @@ test('恢复当前游戏钱包、两科草稿和已抽卡的待拼化石，保�
   assert.deepEqual(backupSummary(backup), {
     rounds: 1,
     fossils: 1,
+    pieces: 0,
     math: { answered: 20, total: 20 },
     thinking: null,
     poetry: { current: 3, total: 10 },

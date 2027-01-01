@@ -208,7 +208,7 @@ test('多篇覆盖、错题重练、奖励、口算隔离和备份往返', () =>
   const answers = qs.map((q) => q.answer);
   answers[0] = qs[0].options.find((x) => x !== qs[0].answer);
   const base = { name: '试练', grade: 2, id: 'p1', date: '2026-01-01T08:00:00Z', elapsed: 1000, petId: 'fox' };
-  const record = { ...base, mode: 'poetry', cardTicket: true, fossilTicket: true, ...gradePoetry(qs, answers) };
+  const record = { ...base, mode: 'poetry', cardTicket: true, fossilTicket: true, puzzle: '', ...gradePoetry(qs, answers) };
   assert.ok(validHistoryRecord(record));
   const math = {
     ...base,
@@ -240,6 +240,7 @@ test('多篇覆盖、错题重练、奖励、口算隔离和备份往返', () =>
   assert.deepEqual(backupSummary(parseBackup(JSON.stringify(backup))), {
     rounds: 2,
     fossils: 1,
+    pieces: 1,
     math: null,
     thinking: null,
     poetry: { current: 3, total: 10 },

@@ -1,3 +1,4 @@
+import { costumes, costume } from './costumes.js';
 import { handMesh } from './hands.js';
 import { sculpt, ear, eyeSurface, finish, tress } from './finish.js';
 import * as T from '../dino/three.js';
@@ -36,13 +37,35 @@ const headSize = 0.629;
 export const headCenter = (a) => 2.553 * bodyScale(a) + headSize * faces[a.face][1];
 
 export function doll(a, low = false) {
+  const suit = Object.hasOwn(costumes, a.suit) && costumes[a.suit];
+  const bamboo = a.suit === 'bamboo';
+  a = { ...a };
+  if (suit)
+    Object.assign(a, {
+      top: 0,
+      coat: 0,
+      bottom: bamboo ? 9 : 7,
+      socks: 1,
+      shoes: bamboo || a.suit === 'jelly' ? 3 : 10,
+      hat: 0,
+      clip: 0,
+      neck: 0,
+      bag: 0,
+      hand: 0,
+      glasses: 0,
+      earring: 0,
+    });
   const motif = {};
   const fabrics = Object.fromEntries(
     Object.entries(slots)
       .filter(([, s]) => s.colors)
       .map(([k]) => [k, swatch(k, a[k], a[k + 'Color'])]),
   );
-  a = { ...a };
+  if (suit) {
+    for (const [key, value] of Object.entries(suit)) fabrics[key].main = value;
+    fabrics.socks.main = '#fff7ec';
+    fabrics.top.contrast = '#ffe7bd';
+  }
   for (const [id, slot] of Object.entries(slots)) {
     if (a[id] >= slot.base) {
       motif[id] = a[id] - slot.base;
@@ -1208,9 +1231,11 @@ export function doll(a, low = false) {
     if (m === 0) for (const s of sides) ball(lips, ...lip(s, 0.032), 0.014);
     if (m === 2 || m === 11) for (const s of sides) ball(lips, ...lip(s * 1.22, 0.037), m === 2 ? 0.019 : 0.028);
   }
+  const special =
+    suit && costume(a.suit, low, { ball, dress, path, hoop, sign, bead, ribbon, mesh, polish, ring, lock });
   const h = a.hair,
     H = a.hat,
-    cap = H && ![5, 6, 7, 11, 12, 18].includes(H);
+    cap = suit || (H && ![5, 6, 7, 11, 12, 18].includes(H));
   // Keep ears visible between the side locks.
   layer = 'hair';
   if (h !== 23) {
@@ -1755,6 +1780,33 @@ export function doll(a, low = false) {
     }
   }
   layer = 'hat';
+  if (special) {
+    // Tuck tall locks under the conical brim without scaling the fringe or side hair.
+    if (bamboo)
+      for (const m of head.children) {
+        if (m.userData.layer !== 'hair') continue;
+        m.updateMatrix();
+        const inverse = m.matrix.clone().invert();
+        const point = new T.Vector3();
+        if (m.geometry === sphere) m.geometry = sphere.clone();
+        const pos = m.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          point.fromBufferAttribute(pos, i).applyMatrix4(m.matrix);
+          const ceiling = 1.35 - 0.43 * Math.hypot(point.x, point.z);
+          if (point.y <= ceiling) continue;
+          point.y = ceiling;
+          point.applyMatrix4(inverse);
+          pos.setXYZ(i, point.x, point.y, point.z);
+        }
+        m.geometry.computeVertexNormals();
+      }
+    const headwear = new T.Group();
+    head.add(headwear);
+    parent = headwear;
+    if (h === 23) headwear.position.y = fh - (a.suit === 'wisteria' ? 1.29 : 1.13);
+    special.hat();
+    parent = head;
+  }
   if (H) {
     const hatGroup = new T.Group();
     head.add(hatGroup);
@@ -2144,6 +2196,17 @@ export function doll(a, low = false) {
       1.022,
       x,
     );
+    if (a.suit === 'jelly')
+      dress(
+        porcelain,
+        [
+          [0.37, 0.178],
+          [0.88, 0.187],
+          [1.15, 0.205],
+        ],
+        1.04,
+        x,
+      );
     const boot = [3, 4, 7].includes(sh),
       shoeY = sh === 4 ? 0.694 : boot ? 0.523 : 0.349;
     layer = 'socks';
@@ -2227,7 +2290,7 @@ export function doll(a, low = false) {
       );
       ball(dark(shoes), x, shoeY, 0, 0.249, 0.055, 0.252);
     }
-    const trim = fabrics.shoes.contrast;
+    const trim = suit ? (bamboo ? brass : porcelain) : fabrics.shoes.contrast;
     if ([0, 1, 6, 7, 9, 11].includes(sh))
       for (let j = 0; j < (sh === 6 ? 4 : 3); j++) {
         const y = 0.288 + 0.042 * j,
@@ -2348,7 +2411,7 @@ export function doll(a, low = false) {
     0.698,
   );
   if (b === 0) path('#b3915b', 0.006, [0.074, 1.394, 0.384], [0.061, 1.264, 0.384], [0.013, 1.23, 0.372]);
-  if (skirt) {
+  if (skirt && !suit) {
     const hem = b === 13 ? 0.559 : b === 14 ? 1.041 : 0.816;
     dress(
       bottom,
@@ -2650,9 +2713,9 @@ export function doll(a, low = false) {
     const arm = new T.Group();
     torso.add(arm);
     arm.position.set(s * 0.441, 2.248, 0.02);
-    const grasp = !!a.hand && s === 1;
+    const grasp = (!!a.hand || bamboo || a.suit === 'berry') && s === 1;
     arm.rotation.set(grasp ? -0.154 : 0, 0, s * (grasp ? 0.375 : 0.468), 'ZXY');
-    if (!a.hand || s !== 1) arm.scale.y = 0.966;
+    if (!grasp) arm.scale.y = 0.966;
     parent = arm;
     const len = long ? 1.018 : 0.446;
     if (!long) {
@@ -2806,6 +2869,7 @@ export function doll(a, low = false) {
         );
       }
     }
+    if (special) special.sleeves();
     layer = 'skin';
     if (grasp) {
       parent = torso;
@@ -3443,6 +3507,11 @@ export function doll(a, low = false) {
       bead('#d33547', x + 0.017, 2.448, 0.281, 0.064);
     }
     if (prop === 11) mesh(new T.BoxGeometry(0.446, 0.278, 0.037), hand, 1.379, 2.001, 0.264, 1, 1, 1, -0.442);
+  }
+  if (special) {
+    parent = torso;
+    layer = 'top';
+    special.body();
   }
   layer = 'reward';
   function medal(slot, x, y, z, r) {

@@ -1,3 +1,4 @@
+import {renderPuzzles,puzzleReward} from './puzzle-ui.js';
 import {subjectTabs} from './quiz-ui.js';
 import {createThinkingUI} from './thinking-ui.js';
 import {createPoetryUI} from './poetry-ui.js';
@@ -127,7 +128,7 @@ function renderRoute(route){
   if(project!==key)historyGrade='all';
   project=key;
  }
- const nav={practice:'home',poetry:'home',thinking:'home',english:'home',result:'history',mistakes:'history',museum:'cards',pets:'avatar'}[next]||next;
+ const nav={practice:'home',poetry:'home',thinking:'home',english:'home',result:'history',mistakes:'history',museum:'cards',puzzles:'cards',pets:'avatar'}[next]||next;
  for(const tabs of document.querySelectorAll('[data-tabs]')){
   tabs.hidden=tabs.dataset.tabs!==nav;
   for(const link of tabs.querySelectorAll('a')){
@@ -149,11 +150,12 @@ function renderRoute(route){
   else renderMistakes();
  }
  else if(next==='avatar'){
-  try{renderAvatar(app,{...wardrobe(),save:commitAvatar,confirmDialog,toast},params.slot)}
+  try{renderAvatar(app,{...wardrobe(),save:commitAvatar,confirmDialog,toast},params.slot,params.suit);if(params.suit)params={slot:'sets'};}
   catch(e){console.error(e);app.textContent='暂时无法读取存档，请检查备份后重试。'}
  }
  else if(next==='pets'){habitatUI.openRoute(params);params=habitatUI.routeParams();}
  else if(next==='cards')cardUI.render();
+ else if(next==='puzzles')renderPuzzles({app,params,go,toast,chime,confetti});
  else if(next==='museum')leaveMuseum=enterMuseum({app,params,go,chime,sync:(params,options)=>router.sync({view:'museum',params},options)});
  else if(next==='games'){gamesUI.openRoute(params);params=gamesUI.routeParams();}
  else if(next==='practice')renderPractice();
@@ -238,7 +240,7 @@ async function finishPractice(){
    if(!existing){
     const graded=gradeQuestions(current.questions,current.answers);
     growth=roundGrowth(loadRewardHistory(),current.petId,graded.correct);
-    const record={id:current.id,cardTicket:true,fossilTicket:true,layout:layoutId(current.layout),petId:growth.petId,avatar,skin:outfit.skin,growth,grade:current.grade,mode:current.mode,name:current.name,date:new Date().toISOString(),elapsed:Math.round(current.elapsed),...graded};
+    const record={id:current.id,cardTicket:true,fossilTicket:true,puzzle:'',layout:layoutId(current.layout),petId:growth.petId,avatar,skin:outfit.skin,growth,grade:current.grade,mode:current.mode,name:current.name,date:new Date().toISOString(),elapsed:Math.round(current.elapsed),...graded};
     history.unshift(record);
     if(!storage.write('history',history)){toast('这次成绩暂时没有保存，请重试交卷。');return;}
    }
@@ -261,7 +263,7 @@ function renderResult(){
 }
 function renderMathResult(r){
  const miss=r.details.filter(q=>!q.correct),shown=showAll?r.details:miss;
- app.innerHTML=`<div class="result-intro">${avatarArt(r.avatar)}<div><div class="eyebrow"><span></span> ADVENTURE COMPLETE</div><h1>${resultTitle(r)}</h1><p>${escapeHtml(r.name)}，每一次练习，都让你离熟练更近一点。</p></div></div><section class="result-card"><div class="result-card-head"><span class="result-brand"><img src="./icons/icon-192.png" width="26" height="26" alt="">学习探险岛 · 探险成绩单</span><span>${dateLabel(r.date)}</span></div><div class="result-main"><div class="score-block"><div class="earned-stars" aria-label="获得 ${r.stars} 颗星星">${[1,2,3].map(n=>`<span class="${n<=r.stars?'earned':''}">★</span>`).join('')}</div><strong>${r.accuracy}<small>%</small></strong><span>本轮正确率</span></div><div class="result-metrics"><div><strong>${r.correct}<small> / ${r.total}</small></strong><span>答对题目</span></div><div><strong>${formatTime(r.elapsed)}</strong><span>实际练习用时</span></div><div><strong>${r.wrong}</strong><span>答错题目</span></div><div><strong>${r.blank}</strong><span>未答题目</span></div></div></div><div class="result-card-bottom"><span>${GRADES[r.grade-1]}年级 · ${displayMode(r.mode,r.grade)} · ${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''}</span><span>每一步，都算进步。</span></div></section>${rewardCard(r)}${coinReward(r)}${gameCoinReward(r)}${cardUI.ticketPanel(r)}${rewardPanel(r)}<div class="result-actions"><a id="download-card" class="primary" download="成绩截图.png">下载成绩截图</a>${miss.length?`<button id="retry-wrong" class="secondary">再练 ${miss.length} 道错题</button>`:''}<button id="new-adventure" class="secondary">开启新探险</button><button id="view-history" class="text-btn">查看探险记录</button></div><div class="result-lower"><section class="panel review-panel"><div class="panel-heading"><h2>${showAll?'本轮所有题目':miss.length?'把这些数字，再认识一次':'每一道题，都认真完成了'}</h2><button id="review-toggle" class="text-btn">${showAll?'只看错题':'查看全部题目'}</button></div>${shown.length?`<div class="review-list">${shown.map(q=>reviewRow(q,r.details.indexOf(q)+1)).join('')}</div>`:'<div class="all-correct"><span>✦</span><h3>本轮全对！</h3><p>把这份小小成就保存下来吧。</p></div>'}</section><aside class="panel"><h3>这次学会了什么</h3><div class="topic-stats">${resultTopicSummary(r)}</div><p class="result-tip">答错是发现新知识的机会。先看提示，再试着独立算一遍。</p><details class="card-preview"><summary>成绩截图已生成 · 预览</summary><img id="report-preview" alt="包含成绩、耗时和逐题批改的成绩截图"></details></aside></div>`;
+ app.innerHTML=`<div class="result-intro">${avatarArt(r.avatar)}<div><div class="eyebrow"><span></span> ADVENTURE COMPLETE</div><h1>${resultTitle(r)}</h1><p>${escapeHtml(r.name)}，每一次练习，都让你离熟练更近一点。</p></div></div><section class="result-card"><div class="result-card-head"><span class="result-brand"><img src="./icons/icon-192.png" width="26" height="26" alt="">学习探险岛 · 探险成绩单</span><span>${dateLabel(r.date)}</span></div><div class="result-main"><div class="score-block"><div class="earned-stars" aria-label="获得 ${r.stars} 颗星星">${[1,2,3].map(n=>`<span class="${n<=r.stars?'earned':''}">★</span>`).join('')}</div><strong>${r.accuracy}<small>%</small></strong><span>本轮正确率</span></div><div class="result-metrics"><div><strong>${r.correct}<small> / ${r.total}</small></strong><span>答对题目</span></div><div><strong>${formatTime(r.elapsed)}</strong><span>实际练习用时</span></div><div><strong>${r.wrong}</strong><span>答错题目</span></div><div><strong>${r.blank}</strong><span>未答题目</span></div></div></div><div class="result-card-bottom"><span>${GRADES[r.grade-1]}年级 · ${displayMode(r.mode,r.grade)} · ${r.total} 题${r.layout&&r.layout!=='sheet'?' · '+LAYOUTS[layoutId(r.layout)].name:''}</span><span>每一步，都算进步。</span></div></section>${rewardCard(r)}${coinReward(r)}${gameCoinReward(r)}${cardUI.ticketPanel(r)}${rewardPanel(r)}${puzzleReward(r)}<div class="result-actions"><a id="download-card" class="primary" download="成绩截图.png">下载成绩截图</a>${miss.length?`<button id="retry-wrong" class="secondary">再练 ${miss.length} 道错题</button>`:''}<button id="new-adventure" class="secondary">开启新探险</button><button id="view-history" class="text-btn">查看探险记录</button></div><div class="result-lower"><section class="panel review-panel"><div class="panel-heading"><h2>${showAll?'本轮所有题目':miss.length?'把这些数字，再认识一次':'每一道题，都认真完成了'}</h2><button id="review-toggle" class="text-btn">${showAll?'只看错题':'查看全部题目'}</button></div>${shown.length?`<div class="review-list">${shown.map(q=>reviewRow(q,r.details.indexOf(q)+1)).join('')}</div>`:'<div class="all-correct"><span>✦</span><h3>本轮全对！</h3><p>把这份小小成就保存下来吧。</p></div>'}</section><aside class="panel"><h3>这次学会了什么</h3><div class="topic-stats">${resultTopicSummary(r)}</div><p class="result-tip">答错是发现新知识的机会。先看提示，再试着独立算一遍。</p><details class="card-preview"><summary>成绩截图已生成 · 预览</summary><img id="report-preview" alt="包含成绩、耗时和逐题批改的成绩截图"></details></aside></div>`;
  cardUI.bindTicket(r);document.querySelector('#reward-games')?.addEventListener('click',()=>go('games'));document.querySelector('#reward-home')?.addEventListener('click',()=>go('pets'));document.querySelector('#reward-pets')?.addEventListener('click',()=>go('pets'));const downloadLink=document.querySelector('#download-card');downloadLink.download=reportFilename(r);downloadLink.setAttribute('aria-busy','true');document.querySelector('#new-adventure').onclick=()=>go('home');document.querySelector('#view-history').onclick=()=>go('history');document.querySelector('#review-toggle').onclick=()=>{showAll=!showAll;renderResult();};if(miss.length)document.querySelector('#retry-wrong').onclick=()=>startPractice(miss.map(({userAnswer,correct,...q})=>q),r.grade);const reportPreview=document.querySelector('#report-preview');Promise.allSettled([reportPet(r).decode(),brandMark.decode(),reportAvatar(r.avatar)]).then(([, , image])=>{downloadLink.href=reportPreview.src=createReport(r,image.value);downloadLink.removeAttribute('aria-busy');return localReportSupport.then(enabled=>enabled?saveLocalReport(r,reportPreview.src):null);}).then(url=>{if(!url)return;downloadLink.href=`${url}?download=1&name=${encodeURIComponent(downloadLink.download)}`;}).catch(()=>{});
 }
 function reviewRow(q,index){return `<div class="review-row ${q.correct?'correct':'incorrect'}"><span class="review-mark">${q.correct?'✓':q.userAnswer.trim()?'×':'·'}</span><div><strong><span class="review-no">${index}.</span> ${escapeHtml(q.expression)}</strong><p>你的答案：<b>${escapeHtml(q.userAnswer)||'未填写'}</b> ${q.correct?'':' · 正确答案：<b>'+q.answer+'</b>'}</p>${q.correct?'':`<p class="explanation">${escapeHtml(q.explanation)}</p>`}</div></div>`;}
@@ -361,7 +363,7 @@ function openDeviceTools(){
    if(summary.math)drafts.push(`口算已答 ${summary.math.answered}/${summary.math.total} 题`);
    if(summary.thinking)drafts.push(`思维第 ${summary.thinking.current} 题（共 ${summary.thinking.total} 题）`);
    if(summary.poetry)drafts.push(`诗词第 ${summary.poetry.current} 题（共 ${summary.poetry.total} 题）`);
-   preview.innerHTML=`<div class="backup-preview"><strong>待导入：${summary.rounds} 次练习 · 累计获得 ${summary.fossils} 块化石</strong><p>${drafts.join('，')||'没有未完成的练习'}</p><p>导出时间：${escapeHtml(new Date(backup.exportedAt).toLocaleString('zh-CN'))}</p><p>此设备的全部记录将被替换。请先下载当前备份，确认文件已保存，再继续导入。</p><div class="device-actions"><button class="secondary" id="backup-before-import">下载当前备份</button><button class="primary" id="confirm-import" disabled>替换记录并导入</button></div><button class="text-btn" id="cancel-import">取消导入</button></div>`;
+   preview.innerHTML=`<div class="backup-preview"><strong>待导入：${summary.rounds} 次练习 · 累计获得 ${summary.fossils} 块化石、${summary.pieces} 块拼图碎片</strong><p>${drafts.join('，')||'没有未完成的练习'}</p><p>导出时间：${escapeHtml(new Date(backup.exportedAt).toLocaleString('zh-CN'))}</p><p>此设备的全部记录将被替换。请先下载当前备份，确认文件已保存，再继续导入。</p><div class="device-actions"><button class="secondary" id="backup-before-import">下载当前备份</button><button class="primary" id="confirm-import" disabled>替换记录并导入</button></div><button class="text-btn" id="cancel-import">取消导入</button></div>`;
    const confirm=preview.querySelector('#confirm-import');
    preview.querySelector('#cancel-import').onclick=()=>preview.replaceChildren();
    preview.querySelector('#backup-before-import').onclick=()=>{try{downloadBackup(createBackup());confirm.disabled=false;}catch(error){backupStatus.textContent='无法备份当前记录。'+error.message;}};

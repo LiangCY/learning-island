@@ -203,6 +203,15 @@ try{
  await a.reload();
  await a.locator('[data-do="rewards"]').waitFor();
  assert.equal(await category.innerText(),'考古');
+ await click(a,'#collection-tabs [href="#/puzzles"]');
+ await a.locator('.puzzle-room').waitFor();
+ await a.reload();
+ await a.locator('.puzzle-room').waitFor();
+ assert.equal(await category.innerText(),'拼图');
+ assert.equal(await a.locator('.puzzle-grid i').count(),9);
+ assert.equal(await a.locator('.puzzle-room img').count(),4);
+ await a.locator('.puzzle-room img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
+ console.log('PASS all four puzzle images decode offline after reload');
  assert.equal(await a.locator('.site-header [aria-current]').innerText(),'收集');
  await click(a,'[data-nav=history]');
  assert.equal(await a.locator('#collection-tabs').isVisible(),false);

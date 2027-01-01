@@ -1,3 +1,4 @@
+import { suits, suitFor, puzzleInventory } from './avatar/puzzles.js';
 import { DECKS, CARDS_BY_DECK, inventory as cards, normalizeCollection } from './cards.js';
 import { species, inventory as fossils, count, parts } from './dino/collection.js';
 
@@ -23,6 +24,7 @@ export function rewards(collection, history) {
   const owned = cards(normalizeCollection(collection));
   const { masks } = fossils(history);
   return {
+    puzzles: puzzleInventory(history).counts,
     pin: pins.map((id) => {
       const deck = CARDS_BY_DECK[id];
       return { id, name: DECKS[id].name, have: deck.filter((card) => owned[card.id]).length, total: deck.length };
@@ -33,6 +35,7 @@ export function rewards(collection, history) {
 
 export function unlockedAvatar(value, items) {
   const avatar = look(value);
+  if (avatar.suit && items.puzzles?.[avatar.suit] !== 9) delete avatar.suit;
   for (const slot of ['pin', 'charm']) {
     const item = items[slot].find((item) => item.id === value?.[slot]);
     if (item && item.have === item.total) avatar[slot] = item.id;
@@ -51,6 +54,7 @@ export function avatarArt(value) {
   const clean = snapshot(value);
   if (!clean) return '';
   const label = [slots.hair.options[clean.hair]];
+  if (clean.suit) label.push(suitFor(clean.suit).name);
   if (clean.pin) label.push(DECKS[clean.pin].name + '徽章');
   if (clean.charm != null) label.push(species[clean.charm][0] + '挂件');
   return `<island-avatar class="avatar-art" role="img" aria-label="${label.join('，')}" data-look="${encodeURIComponent(JSON.stringify(clean))}"></island-avatar>`;
@@ -141,10 +145,24 @@ const categories = [
 ];
 const categoryFor = (k) => categories.flat().find((row) => row.includes(k));
 
-export function renderAvatar(app, { avatar, items, balance, owned, save, toast, confirmDialog }, start) {
+export function renderAvatar(app, { avatar, items, balance, owned, save, toast, confirmDialog }, start, suit) {
+  const unlocked = suits.filter((s) => items.puzzles?.[s.id] === 9);
+  const requested = unlocked.find((s) => s.id === suit);
+  const outfits = [...unlocked.map((s) => [s.name, { suit: s.id }]), ...sets];
+  function tryOn(current, parts) {
+    if (!parts.suit) return dressSet(current, parts);
+    const next = { ...current, suit: parts.suit };
+    // Keep the saved everyday outfit underneath. Never charge for hidden trial items.
+    for (const k of [...wardrobeParts, 'clip']) {
+      next[k] = avatar[k];
+      next[k + 'Color'] = avatar[k + 'Color'];
+    }
+    return next;
+  }
   const labels = { pin: '卡牌徽章', charm: '恐龙挂件' };
-  let draft = { ...avatar },
-    key = start === 'pin' || start === 'charm' ? start : 'eyes',
+  let draft = requested ? { ...avatar, suit: requested.id } : { ...avatar },
+    key =
+      requested || (!start && avatar.suit) ? 'sets' : ['pin', 'charm', 'sets'].includes(start) ? start : 'eyes',
     page = 0,
     angle = -0.045,
     zoom = key === 'eyes',
@@ -202,9 +220,11 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
     });
   }
   const wearing = (parts) =>
-    wardrobeParts.every(
-      (k) => draft[k] === (parts[k] ?? 0) && draft[k + 'Color'] === (parts[k + 'Color'] ?? slots[k].tint),
-    );
+    parts.suit || draft.suit
+      ? !!parts.suit && parts.suit === draft.suit
+      : wardrobeParts.every(
+          (k) => draft[k] === (parts[k] ?? 0) && draft[k + 'Color'] === (parts[k + 'Color'] ?? slots[k].tint),
+        );
   function preview() {
     const v = ++revision;
     if (studio)
@@ -240,15 +260,18 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
             ? 'glasses'
             : null;
     const remove = $('[data-uncover]');
-    remove.hidden = !cover || !draft[cover];
-    if (!remove.hidden) {
+    remove.hidden = !draft.suit && (!cover || !draft[cover]);
+    if (draft.suit) {
+      remove.dataset.uncover = 'suit';
+      remove.textContent = '脱下套装';
+    } else if (!remove.hidden) {
       remove.dataset.uncover = cover;
       remove.textContent = (cover === 'coat' ? '脱下' : '摘下') + slots[cover].title;
     }
     const label =
       name === '无'
         ? '不佩戴'
-        : name || labels[key] || sets.find(([, parts]) => wearing(parts))?.[0] || '整套试穿';
+        : name || labels[key] || outfits.find(([, parts]) => wearing(parts))?.[0] || '整套试穿';
     const trial =
       key === 'sets' || (itemFor(key, draft[key]) && !mine(key, draft[key]))
         ? label
@@ -261,10 +284,11 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
     for (const el of box.querySelectorAll('[data-tint]'))
       el.setAttribute('aria-pressed', Number(el.dataset.tint) === draft[key + 'Color']);
     for (const el of box.querySelectorAll('[data-set]'))
-      el.setAttribute('aria-pressed', wearing(sets[el.dataset.set][1]));
+      el.setAttribute('aria-pressed', wearing(outfits[el.dataset.set][1]));
   }
   function thumb() {
     const copy = { ...draft };
+    delete copy.suit;
     if (key === 'top') Object.assign(copy, { coat: 0, neck: 0, pin: null, bag: 0, bottom: 0 });
     if (key === 'bottom') Object.assign(copy, { coat: 0, bag: 0, charm: null });
     if (key === 'socks' || key === 'shoes')
@@ -289,7 +313,7 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
       if (!el.isConnected || run !== batch) return;
       const i = Number(el.parentNode.dataset.optionId);
       const outfit = key === 'sets';
-      const next = outfit ? dressSet(draft, sets[el.parentNode.dataset.set][1]) : { ...sample, [key]: i };
+      const next = outfit ? tryOn(draft, outfits[el.parentNode.dataset.set][1]) : { ...sample, [key]: i };
       if (slots[key]?.colors) next[key + 'Color'] = selectedTint(i);
       studio.draw(el, next, 0, !outfit, key, true);
       await new Promise(requestAnimationFrame);
@@ -328,10 +352,14 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
     const priceTag = (price) => (price ? '<small>' + art(7) + price + '</small>' : '<small>已有</small>');
     let choices;
     if (key === 'sets') {
-      choices = sets.map(([name, parts], i) => {
-        const price = cost(dressSet(draft, parts));
+      $('.dress-menu').insertAdjacentHTML(
+        'afterbegin',
+        '<a class="puzzle-link" href="#/puzzles">拼图套装 ' + unlocked.length + ' / ' + suits.length + ' ›</a>',
+      );
+      choices = outfits.map(([name, parts], i) => {
+        const price = cost(tryOn(draft, parts));
         if (onlyMine && price) return '';
-        return `<button data-set="${i}"><canvas width="190" height="236"></canvas><span>${name}</span>${priceTag(price)}</button>`;
+        return `<button data-set="${i}"><canvas width="190" height="236"></canvas><span>${name}</span>${parts.suit ? '<small>拼图奖励</small>' : priceTag(price)}</button>`;
       });
     } else {
       const from = page ? s.base + (page - 1) * 12 : 0,
@@ -399,6 +427,7 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
     if (undo.length > 36) undo.shift();
   }
   function change(next) {
+    if (wardrobeParts.includes(key) || key === 'clip' || next.suit === 0) delete next.suit;
     if (JSON.stringify(next) === JSON.stringify(draft)) return;
     remember();
     const previous = draft;
@@ -474,7 +503,7 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
     } else if ('tune' in d) {
       fit = !fit;
       menu();
-    } else if ('set' in d) change(dressSet(draft, sets[d.set][1]));
+    } else if ('set' in d) change(tryOn(draft, outfits[d.set][1]));
     else if ('page' in d) {
       page = Number(d.page);
       menu();
@@ -520,6 +549,7 @@ export function renderAvatar(app, { avatar, items, balance, owned, save, toast, 
       setPart(key);
     } else if ('random' in d) {
       remember();
+      delete draft.suit;
       for (const k of [
         'face',
         'eyes',

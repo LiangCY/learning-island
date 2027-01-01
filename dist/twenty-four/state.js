@@ -1,6 +1,8 @@
 import { PETS } from '../companions.js';
 import { math24 } from './logic.js';
 
+export const dailyGiftLimit = 3;
+const giftChoices = ['card','fossil','puzzle'];
 export const levels = {
   basic: { name: '基础', description: '发 1～9 的牌。乘除只用个位数，加减在 100 以内。', first: [2,4,5,1], points: 1, leaves: 2, coins: 4 },
   advanced: { name: '进阶', description: '发 1～10 的牌。合出两位数或更大的数，也能继续乘除。', first: [2,2,2,5], points: 2, leaves: 3, coins: 6 }
@@ -44,7 +46,7 @@ export function normalize24(value = {}) {
   const ids = new Set();
   const gifts = (Array.isArray(value.gifts) ? value.gifts : []).filter(g => {
     if (!validDate(g?.date) || typeof g.id !== 'string' || !/^tf-\d+$/.test(g.id) ||
-        ids.has(g.id) || ![null,'card','fossil'].includes(g.choice)) return false;
+        ids.has(g.id) || (g.choice !== null && !giftChoices.includes(g.choice))) return false;
     ids.add(g.id);
     return true;
   });
@@ -56,7 +58,7 @@ export function normalize24(value = {}) {
 export function giftStatus(state, date = new Date()) {
   const today = day(date);
   return { pending: state.gifts.filter(g => !g.choice),
-    full: state.gifts.filter(g => day(g.date) === today).length >= 2 };
+    full: state.gifts.filter(g => day(g.date) === today).length >= dailyGiftLimit };
 }
 
 // Called inside a single platform transaction. A stale tab cannot replay a winning move.
@@ -96,7 +98,7 @@ export function saveTurn(state, revision, {level, hand, timed, petId, date}) {
 
 export function chooseGift(state, id, choice) {
   const gift = state.gifts.find(g => g.id === id);
-  if (!gift || gift.choice || !['card','fossil'].includes(choice)) throw Error('这份礼物已选过啦。');
+  if (!gift || gift.choice || !giftChoices.includes(choice)) throw Error('这份礼物已选过啦。');
   gift.choice = choice;
   return state;
 }
@@ -114,7 +116,8 @@ export function rewardHistory(history, games) {
   for (const gift of gifts) {
     if (!gift.choice) continue;
     rows.push({id:gift.id, date:gift.date, mode:'twentyfour',
-      ...(gift.choice === 'card' ? {cardTicket:true} : {fossilTicket:true, fossil:gift.fossil})});
+      ...(gift.choice === 'card' ? {cardTicket:true} :
+          gift.choice === 'puzzle' ? {puzzle:gift.puzzle ?? ''} : {fossilTicket:true, fossil:gift.fossil})});
   }
   return [...history,...rows].sort((a,b) => Date.parse(b.date)-Date.parse(a.date));
 }
