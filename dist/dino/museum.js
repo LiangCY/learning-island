@@ -389,7 +389,7 @@ export function mount({ root, params, go, sync, signal, chime }) {
         species[i][0] +
         '入馆啦！</h2><p>6 片骨架全部归位 · 已集齐 ' +
         complete() +
-        ' / 8 种</p><button class="gold wide" data-do="close">欣赏完整骨架</button>',
+        ' / 8 种</p><button class="gold wide" data-do="close">欣赏完整骨架</button><button class="sub" data-do="charm">已解锁恐龙挂件，去佩戴</button>',
     );
   }
   function help() {
@@ -463,6 +463,9 @@ export function mount({ root, params, go, sync, signal, chime }) {
           break;
         case 'practice':
           go('home');
+          break;
+        case 'charm':
+          go('avatar', {slot:'charm'});
           break;
         case 'cards':
           go('cards');

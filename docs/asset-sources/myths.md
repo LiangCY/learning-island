@@ -23,6 +23,6 @@
 
 | 文件 | 角色 |
 | --- | --- |
-| `dist/assets/cards/myths-heroes.png` | 孙悟空、哪吒、猪八戒、二郎神 |
-| `dist/assets/cards/myths-legends.png` | 盘古、女娲、后羿、嫦娥 |
-| `dist/assets/cards/myths-mountains.png` | 夸父、精卫、大禹、神农 |
+| `dist/assets/cards/myths-heroes.webp` | 孙悟空、哪吒、猪八戒、二郎神 |
+| `dist/assets/cards/myths-legends.webp` | 盘古、女娲、后羿、嫦娥 |
+| `dist/assets/cards/myths-mountains.webp` | 夸父、精卫、大禹、神农 |

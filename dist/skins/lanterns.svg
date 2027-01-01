@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 288 150" fill="none">
+  <defs>
+    <radialGradient id="silk" cx=".4" cy=".36" r=".7">
+      <stop stop-color="#ff8a38"/><stop offset=".55" stop-color="#f34224"/><stop offset="1" stop-color="#ab1822"/>
+    </radialGradient>
+    <linearGradient id="gold"><stop stop-color="#ed911b"/><stop offset=".42" stop-color="#ffef9a"/><stop offset="1" stop-color="#eca522"/></linearGradient>
+    <g id="lamp">
+      <path d="M0-54V34" stroke="#be5326" stroke-width="1.8"/>
+      <path d="M0 28l6 8-6 7-6-7z" fill="#e43a1a" stroke="#ffbf40" stroke-width="1.5"/>
+      <path d="M-3 41h6l2 22h-10z" fill="#e6301a"/><path d="M-1.5 44v17m3-17v17" stroke="#ff9c33" stroke-width="1.2"/>
+      <path d="M0 41v5" stroke="#f6bf3f" stroke-width="8"/>
+      <ellipse rx="36" ry="26" fill="url(#silk)" stroke="#a41f1e" stroke-width="1.5"/>
+      <g stroke="#a82120" stroke-width="1.6" opacity=".68">
+        <ellipse rx="26" ry="26"/><ellipse rx="10" ry="25"/>
+      </g>
+      <path d="M-26-18Q0-10 26-18M-26 18Q0 10 26 18" stroke="#ffd55a" stroke-width="2"/>
+      <rect x="-14" y="-29" width="28" height="7" rx="2" fill="url(#gold)"/><rect x="-14" y="22" width="28" height="7" rx="2" fill="url(#gold)"/>
+      <rect x="-10" y="-10" width="20" height="20" rx="2" fill="#cd1f1d" stroke="#ffcd58" stroke-width="1.4" transform="rotate(45)"/>
+      <path d="M-3-2a3.3 3.3 0 1 1 6 0 3.3 3.3 0 1 1 1 5 3.3 3.3 0 1 1-4 3 3.3 3.3 0 1 1-4-3 3.3 3.3 0 1 1 1-5" fill="#ffe485"/>
+      <circle r="2.5" fill="#ff7336"/>
+      <path d="M-32-2q0-5 4-8" stroke="#fff3ae" stroke-width="2.7" stroke-linecap="round"/>
+    </g>
+    <path id="petal" d="M0 1C-16-10-5-16 0-13 6-16 13-6 0 1" fill="currentColor"/>
+    <g id="plum">
+      <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72)"/><use xlink:href="#petal" transform="rotate(144)"/><use xlink:href="#petal" transform="rotate(216)"/><use xlink:href="#petal" transform="rotate(288)"/>
+      <path d="M0-7V7M-6-4l12 8m0-8-12 8" stroke="#ffce5e" stroke-width="1.2"/>
+      <circle r="3" fill="#fff4b0"/>
+    </g>
+    <path id="spark" fill="#eba72a" d="M0-9Q1-1 7 0 1 1 0 9-1 1-7 0-1-1 0-9Z"/>
+  </defs>
+  <g stroke="#eea751" stroke-linecap="round" stroke-width="1.7">
+    <path d="M23 79h56q10 0 10-8c0-9-13-10-13-1h-8c0-15-23-15-23-1H21q-6 0-6 5t8 5zm50 6H41m27-12H35m85 37h40q9 0 9-6t-6-6h-3c0-11-16-10-16 0h-9m21 18h-10"/>
+  </g>
+  <path d="M103 19v42m74-32v24" stroke="#bc5221" stroke-width="2"/>
+  <use xlink:href="#lamp" transform="translate(103 86) scale(.95)"/><use xlink:href="#lamp" transform="translate(177 57) scale(.62)"/>
+  <path d="M2 9Q43 3 80 17l51 1 24 8 41-1 26-15-19 18-31 5q33 2 48 15l37 3-40 1-18-8-46-11-27-9-40 2 19 7 23 15-42-18Q36 11 2 9Z" fill="#7b3725"/>
+  <path d="M12 12Q42 9 77 22l46-1 37 10m34 11 32 25m-161-46 22-13m112 21 43 6M40 15 24 30l-20 3" stroke="#a44b2c" stroke-width="2"/>
+  <g color="#ec3131">
+    <use xlink:href="#plum" transform="translate(16 10) rotate(-5) scale(.59)"/>
+    <use xlink:href="#plum" transform="translate(56 17) rotate(-15) scale(1.18)"/>
+    <use xlink:href="#plum" transform="translate(123 24) rotate(17) scale(.65)"/>
+    <use xlink:href="#plum" transform="translate(213 46) rotate(-15) scale(.8)"/>
+  </g>
+  <g color="#ff7a60">
+    <use xlink:href="#plum" transform="translate(30 27) rotate(10) scale(.76)"/>
+    <use xlink:href="#plum" transform="translate(145 19) rotate(-8) scale(.82)"/>
+    <use xlink:href="#plum" transform="translate(211 19) scale(.52)"/>
+  </g>
+  <g fill="#e64a36"><ellipse cx="88" cy="8" rx="6" ry="3.4"/><ellipse cx="244" cy="35" rx="6" ry="3"/><ellipse cx="229" cy="68" rx="4" ry="3"/><circle cx="255" cy="51" r="3"/></g>
+  <use xlink:href="#spark" x="131" y="61"/><use xlink:href="#spark" x="201" y="91"/><use xlink:href="#spark" x="65" y="108"/><use xlink:href="#spark" x="267" y="31"/>
+</svg>

@@ -1,5 +1,6 @@
 import { storage, loadHistory, loadRewardHistory } from './storage.js';
 import { GRADES, formatTime, gradeChoices } from './math.js';
+import { avatarArt } from './avatar.js';
 import { PETS, roundGrowth } from './companions.js';
 import { gameRewards } from './game-wallet.js';
 import { coinRewards } from './habitat.js';
@@ -26,7 +27,7 @@ export function subjectTabs(view, project = 'math') {
 }
 
 // Poetry and thinking share draft handling, submission and rewards, but render different activities.
-export function createQuiz({go, confirmDialog, getName, getPet, toast, chime, confetti, cardUI},
+export function createQuiz({go, confirmDialog, getName, getPet, getAvatar, toast, chime, confetti, cardUI},
                            {mode, title, load, renderQuestion}) {
   const key = mode + '-session';
   let session, started;
@@ -77,7 +78,7 @@ export function createQuiz({go, confirmDialog, getName, getPet, toast, chime, co
           const graded = gradeChoices(current.questions, current.answers);
           const growth = roundGrowth(loadRewardHistory(), current.petId, graded.correct);
           const record = {
-            id: current.id, mode, grade: current.grade, name: current.name, petId: current.petId,
+            id: current.id, mode, grade: current.grade, name: current.name, petId: current.petId, avatar: getAvatar(),
             elapsed: Math.round(current.elapsed), date: new Date().toISOString(), growth,
             cardTicket: true, fossilTicket: true, ...graded,
           };
@@ -99,7 +100,7 @@ export function createQuiz({go, confirmDialog, getName, getPet, toast, chime, co
     const allRounds = loadHistory(), miss = r.total - r.correct;
     const leaves = coinRewards(allRounds).find(x => x.id === r.id)?.total || 0;
     const coins = gameRewards(allRounds).find(x => x.id === r.id)?.total || 0;
-    return `<section class="pv-sheet">
+    return `<section class="pv-sheet">${avatarArt(r.avatar)}
       <span class="pv-tag">${title} · ${GRADES[r.grade-1]}年级</span>
       <h1>答对 ${r.correct} / ${r.total} 题</h1>
       <p>${r.accuracy}% 正确率　·　用时 ${formatTime(r.elapsed)}</p>

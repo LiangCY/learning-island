@@ -164,7 +164,7 @@ nav {
   z-index: -1;
   background:
     linear-gradient(90deg, #041f19a8 0%, transparent 57%),
-    url(../assets/dino/forest.png) center top/100% 115%;
+    url(../assets/dino/forest.webp) center top/100% 115%;
 }
 .info {
   position: absolute;
@@ -383,7 +383,7 @@ h2 .icon {
   background: #c8dbb9;
 }
 .portrait {
-  background-image: url(../assets/dino/portraits.png);
+  background-image: url(../assets/dino/portraits.webp);
   background-size: 400% 200%;
   width: 100%;
   aspect-ratio: 1;
@@ -775,7 +775,7 @@ button.rockview canvas {
   .hero:before {
     background:
       linear-gradient(#08241e 20%, transparent 44%),
-      url(../assets/dino/forest.png) 92% bottom/152% 80% no-repeat,
+      url(../assets/dino/forest.webp) 92% bottom/152% 80% no-repeat,
       #08241e;
   }
   .info {

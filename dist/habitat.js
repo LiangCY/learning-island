@@ -1,3 +1,4 @@
+import {clothing,basket,look} from './avatar/catalog.js';
 import {FURNITURE_ART} from './furniture-art-data.js';
 import {EXTRA_ITEMS,enrichItem} from './habitat-catalog.js';
 import {PETS,petId} from './companions.js';
@@ -82,11 +83,12 @@ export function coinRewards(history=[]){
  }
  return rewards;
 }
+export const ledger={...ITEM_BY_ID,...clothing};
 export const earnedCoins=history=>WELCOME_COINS+coinRewards(history).reduce((n,r)=>n+r.total,0);
 export function normalizeHabitat(value,history=[]){
  const budget=earnedCoins(history),purchases=[],seen=new Set();let spent=0;
  for(const p of Array.isArray(value?.purchases)?value.purchases:[]){
-  if(!valid(ITEM_BY_ID,p?.itemId)||seen.has(p.itemId))continue;const item=ITEM_BY_ID[p.itemId];
+  if(!valid(ledger,p?.itemId)||seen.has(p.itemId))continue;const item=ledger[p.itemId];
   const paid=Number.isFinite(p.paid)&&[item.legacyPrice,item.previousPrice,item.price].includes(p.paid)?p.paid:!value?.version||value.version<2?item.legacyPrice:item.price;
   if(!item.price||spent+paid>budget)continue;
   purchases.push({itemId:item.id,date:typeof p.date==='string'?p.date:'',paid});seen.add(item.id);spent+=paid;
@@ -108,10 +110,28 @@ export function normalizeHabitat(value,history=[]){
  }))]));
  const wishlist=[...new Set((Array.isArray(value?.wishlist)?value.wishlist:[]).filter(id=>valid(ITEM_BY_ID,id)&&!owned.has(id)))];
  const positions=Object.fromEntries(Object.keys(ROOMS).map(room=>[room,Object.fromEntries(Object.keys(PETS).map((pet,i)=>[pet,clampPosition(value?.positions?.[room]?.[pet],{x:18+i*64/3,y:8})]))]));
- return {version:3,purchases,rooms,residents,positions,outfits,wishlist};
+ const state={version:3,purchases,rooms,residents,positions,outfits,wishlist};
+ if(value?.avatar){
+  const {pin,charm}=value.avatar;
+  state.avatar=look(value.avatar,seen);
+  if(typeof pin==='string')state.avatar.pin=pin;
+  if(Number.isInteger(charm))state.avatar.charm=charm;
+ }
+ return state;
 }
-export function ownedItems(state){return new Set([...ITEMS.filter(i=>!i.price).map(i=>i.id),...state.purchases.map(p=>p.itemId)]);}
+export function ownedItems(state){return new Set([...ITEMS.filter(i=>!i.price).map(i=>i.id),...state.purchases.map(p=>p.itemId).filter(id=>Object.hasOwn(ITEM_BY_ID,id))]);}
 export function wallet(state,history=[]){const earned=earnedCoins(history),spent=state.purchases.reduce((n,p)=>n+p.paid,0);return {earned,spent,balance:earned-spent};}
+export function saveAvatar(value,history,avatar,expected){
+ const state=normalizeHabitat(value,history);
+ const items=basket(look(avatar),new Set(state.purchases.map(p=>p.itemId)));
+ const total=items.reduce((sum,i)=>sum+i.price,0);
+ if(total!==expected)throw Error('衣柜有变化，请刷新后再试');
+ if(total>wallet(state,history).balance)throw Error('叶子币还不够，完成练习后再来看看吧');
+ const date=new Date().toISOString();
+ for(const item of items)state.purchases.push({itemId:item.id,date,paid:item.price});
+ state.avatar=avatar;
+ return normalizeHabitat(state,history);
+}
 export function buyItem(value,history,id,date=new Date().toISOString()){
  const state=normalizeHabitat(value,history);if(!valid(ITEM_BY_ID,id))throw Error('没有找到这件好物');
  if(ownedItems(state).has(id))throw Error('这件好物已经在你的收藏里啦');
@@ -149,7 +169,7 @@ export function movePet(value,history,pet,room){
 export function toggleWish(value,history,id){const state=normalizeHabitat(value,history);if(!valid(ITEM_BY_ID,id)||ownedItems(state).has(id))return state;state.wishlist=state.wishlist.includes(id)?state.wishlist.filter(x=>x!==id):[...state.wishlist,id];return state;}
 export function homeMilestones(state){
  const owned=ownedItems(state),dressed=Object.values(state.outfits).filter(o=>Object.values(o).some(Boolean)).length;
- return [{name:'第一件心头好',description:'购买一件好物',done:state.purchases.length>0},
+ return [{name:'第一件心头好',description:'购买一件好物',done:state.purchases.some(p=>Object.hasOwn(ITEM_BY_ID,p.itemId))},
  {name:'伙伴造型师',description:'为任意伙伴戴上配饰',done:dressed>0},
  {name:'房间设计师',description:'四个房间都摆上买来的好物',done:Object.values(state.rooms).every(r=>[r.wall,r.floor,...r.objects.map(o=>o.itemId)].some(id=>ITEM_BY_ID[id]?.price>0))},
  {name:'小屋收藏家',description:'拥有 12 件家具和配饰',done:owned.size>=12},

@@ -1,10 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {SKINS,skinChoices,greeting} from '../dist/skins.js';
 import {appearance,progress,growthFromHistory,roundGrowth,PETS} from '../dist/companions.js';
 const record=(id,petId,correct,wrong=0)=>({id,petId,details:[...Array.from({length:correct},()=>({correct:true})),...Array.from({length:wrong},()=>({correct:false}))]});
-test('损坏的装扮数据安全回退，六种皮肤和四种伙伴可以保存',()=>{
- for(const invalid of [null,[],{skin:'__proto__',pet:'constructor'},{skin:'broken',pet:99}])assert.deepEqual(appearance(invalid),{skin:'green',pet:'fox'});
- for(const skin of ['green','pink','blue','yellow','purple','red'])for(const pet of Object.keys(PETS))assert.deepEqual(appearance({skin,pet}),{skin,pet});
+test('损坏的装扮数据安全回退，所有皮肤和伙伴可以保存',()=>{
+ for(const invalid of [null,[],{skin:['newyear']},{skin:'__proto__',pet:'constructor'},{skin:'broken',pet:99}])assert.deepEqual(appearance(invalid),{skin:'green',pet:'fox'});
+ for(const skin of Object.keys(SKINS))for(const pet of Object.keys(PETS))assert.deepEqual(appearance({skin,pet}),{skin,pet});
+});
+test('换肤入口按注册表列出所有皮肤，只有当前皮肤带选中标记',()=>{
+ assert.equal(SKINS.newyear.name,'春节灯会');
+ assert.match(greeting('midnight'),/元旦/);
+ assert.match(greeting('newyear'),/新春/);
+ const [scenes,colors]=skinChoices('green').split('</fieldset>');
+ assert.match(scenes,/主题皮肤.*midnight.*newyear/);
+ assert.match(colors,/基础配色/);
+ for(const [id,s] of Object.entries(SKINS)){
+  assert.ok((s.illustrated?scenes:colors).includes(`data-skin="${id}"`),id);
+ }
+ for(const [id,theme] of Object.entries(SKINS)){
+  const choices=skinChoices(id);
+  assert.equal(choices.match(/aria-pressed="true"/g).length,1);
+  assert.ok(choices.split('</button>').find(row=>row.includes('aria-pressed="true"')).includes(`data-skin="${id}"`));
+  assert.equal(choices.match(/data-skin=/g).length,Object.keys(SKINS).length);
+  for(const key of ['main','dark','tint','paper','ink','muted','line'])assert.match(theme[key],/^#[a-f0-9]{6}$/);
+ }
 });
 test('四级成长边界正确，满级后继续累计积分',()=>{
  for(const [points,level] of [[0,1],[59,1],[60,2],[179,2],[180,3],[359,3],[360,4],[900,4]]){const p=progress(points);assert.equal(p.level,level);assert.ok(p.percent>=0&&p.percent<=100);}

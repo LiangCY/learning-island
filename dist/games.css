@@ -49,7 +49,7 @@ button.room-artwork:active{transform:translateX(-50%)}
 
 @media(max-width:600px){.lobby-title-play{display:block}}
 
-.game-entry-art.cover-twentyfour{display:flex;justify-content:center;background:#ddf3ee url('./twenty-four/island.png') center 64%/cover}
+.game-entry-art.cover-twentyfour{display:flex;justify-content:center;background:#ddf3ee url('./twenty-four/island.webp') center 64%/cover}
 .cover-twentyfour b{width:78px;height:108px;border-radius:12px;box-shadow:0 5px 0 #ece2c8,0 9px 15px #244e4440;background:#fffdf6;color:#155750;margin:0 -3px;padding:4px 9px;font:700 19px serif;transform:translateY(-7px) rotate(-5deg)}
 .cover-twentyfour b:nth-child(odd){color:#d34d42}
 .cover-twentyfour b:first-child{transform:translateY(5px) rotate(-15deg)}

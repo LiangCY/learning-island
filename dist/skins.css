@@ -1,0 +1,289 @@
+/* The same choices are available here and in the partner room. */
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-tools button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  white-space: nowrap;
+}
+#choose-skin {
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+#choose-skin:hover { background: var(--mint); }
+#skin-picker {
+  width: min(608px, calc(100vw - 28px));
+  padding: clamp(16px, 4vw, 26px);
+  background: var(--paper);
+  max-height: 90dvh;
+}
+#skin-picker form {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+#skin-picker h2 { margin: 0; }
+#skin-picker form button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--teal-dark);
+  font-size: 26px;
+}
+
+.skin-grid {
+  display: block;
+  max-width: 944px;
+  margin-inline: auto;
+}
+.skin-grid fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  gap: 12px;
+}
+.skin-grid legend {
+  font-weight: 700;
+  margin-bottom: 12px;
+  padding: 0;
+}
+.skin-grid .skin-scenes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 22px;
+}
+.skin-scenes .skin-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  padding: 0 0 10px;
+  text-align: left;
+  overflow: hidden;
+}
+.skin-scenes .skin-choice span { margin-left: 12px; }
+.skin-scenes i {
+  grid-column: 1/-1;
+  width: 100%;
+  aspect-ratio: 2.12;
+  position: relative;
+  background: var(--banner-art) center / 100% 100% no-repeat var(--banner-bg);
+}
+@media (max-width: 480px) {
+  .skin-grid fieldset { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .skin-scenes .skin-choice span { margin-left: 7px; }
+  .site-tools { gap: 4px; }
+  .site-tools button { gap: 4px; padding: 8px; }
+}
+@media (max-width: 354px), (min-width: 721px) and (max-width: 790px) {
+  #choose-skin span { display: none; }
+}
+
+/* Illustrated skins reuse the same artwork hooks in the picker and across routes. */
+[data-skin="midnight"] {
+  --banner-art: url('./skins/midnight.svg');
+  --skin-ornament: url('./skins/star-ribbon.svg');
+  --banner-bg: #19235e;
+  --banner-ink: #fcfcff;
+  --banner-accent: #ffdb77;
+  --banner-button: #362044;
+  --banner-edge: #c98540;
+  --panel-tint: #edf4ff;
+  --panel-bg: #fff;
+  --banner-label: #323d83;
+  --shadow: 0 9px 24px #171f470a;
+}
+/* Keep the clock round even as the skyline stretches around the two characters. */
+[data-skin="midnight"] :is(.hero,.think-hero) { position: relative; }
+[data-skin="midnight"] :is(.hero,.think-hero)::before,
+.skin-scenes [data-skin="midnight"] i::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 5% 0 15%;
+  background: url('./skins/clock.svg') 51% bottom / contain no-repeat;
+}
+.skin-scenes [data-skin="midnight"] i::before { background-position-x: 34%; }
+[data-skin="midnight"] .think-hero::before { background-position-x: 65%; }
+[data-skin="midnight"] .think-hero > div:first-child { z-index: 1; }
+[data-skin="midnight"] .home-avatar .avatar-art,
+[data-skin="midnight"] .hero-companion > .pet-art {
+  background: radial-gradient(ellipse 32% 4% at 50% 93%, #293c7e52, transparent);
+}
+@media (max-width: 1030px) {
+  [data-skin="midnight"] .hero::before { background-position-x: 53%; inset-block-start: 30%; }
+  [data-skin="midnight"] .hero-copy p { max-width: 83%; }
+  [data-skin="midnight"] .think-hero::before { background-position-x: 69%; inset-block-start: 18%; }
+}
+@media (max-width: 720px) {
+  [data-skin="midnight"] .hero-copy p { max-width: none; }
+  [data-skin="midnight"] .hero::before { inset: auto 0 52px; height: 146px; background-position-x: 48%; }
+  [data-skin="midnight"] :is(.home-avatar, .hero-companion) { z-index: 1; }
+  [data-skin="midnight"] .think-hero::before { display: none; }
+  [data-skin="midnight"] .hero-companion > .pet-art { top: 9px; }
+}
+[data-skin="newyear"] {
+  --banner-art: url('./skins/festival.svg');
+  --skin-ornament: url('./skins/lanterns.svg');
+  --banner-bg: #99172a;
+  --banner-ink: #fff8df;
+  --banner-accent: #ffdf84;
+  --banner-button: #70200f;
+  --banner-edge: #df882b;
+  --panel-tint: #fff1df;
+  --panel-bg: #fffdfa;
+  --banner-label: #7a1028;
+  --shadow: 0 9px 24px #36110d0a;
+}
+:root[data-illustrated] {
+  background: linear-gradient(var(--mint), transparent 340px) no-repeat, var(--paper);
+}
+:root[data-illustrated] :is(.site-tools button,.subject-tabs,.panel) { background: var(--panel-bg); }
+:root[data-illustrated] .nav-btn.active {
+  color: var(--banner-ink);
+  background: var(--teal);
+}
+:root[data-illustrated] .site-header {
+  position: relative;
+}
+:root[data-illustrated] .site-header::before,
+:root[data-illustrated] .site-header::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  top: 95%;
+  left: 3%;
+  width: min(21%, 176px);
+  aspect-ratio: 1.92;
+  background: var(--skin-ornament) center / contain no-repeat;
+}
+:root[data-illustrated] .site-header::after {
+  left: auto;
+  right: 3%;
+  transform: scaleX(-1);
+}
+:root[data-illustrated] :is(.hero, .think-hero) {
+  color: var(--banner-ink);
+  background: linear-gradient(90deg, var(--banner-bg) 29%, transparent 52%),
+    var(--banner-art) right center / 68% 100% no-repeat var(--banner-bg);
+  border: 1px solid var(--banner-edge);
+}
+:root[data-illustrated] :is(.hero, .think-hero) h1 em { color: var(--banner-accent); }
+:root[data-illustrated] :is(.hero, .think-hero) :is(p, .hero-start > span) { color: var(--banner-ink); }
+:root[data-illustrated] .hero .small-label {
+  color: var(--banner-ink);
+  background: var(--banner-label);
+  border: 1px solid var(--banner-edge);
+}
+:root[data-illustrated] :is(.hero, .think-hero) .primary {
+  background: var(--banner-accent);
+  color: var(--banner-button);
+  box-shadow: 0 4px 0 var(--banner-edge);
+}
+:root[data-illustrated] :is(.home-avatar strong, .hero-pet-label) {
+  background: var(--banner-ink);
+  border: 1px solid var(--banner-accent);
+}
+:root[data-illustrated] :is(.side-panel,.tip,.trail:before,.mistake-item,.station:not(.current,.complete) .station-circle) { border-color: var(--line); }
+:root[data-illustrated] :is(.side-panel,.mistake-item,.mode-btn.active) { background: var(--panel-tint); }
+:root[data-illustrated] .station:not(.complete,.current) .station-circle { background: white; color: var(--muted); }
+:root[data-illustrated] .station.current .station-circle { box-shadow: 0 0 0 4px #fff; }
+:root[data-illustrated] .games-page {
+  --studio-ink: var(--ink);
+  --studio-muted: var(--muted);
+  --studio-line: var(--line);
+}
+:root[data-skin] .avatar-picker {
+  --dark: var(--ink);
+  --sea: var(--teal);
+  --sand: var(--line);
+  background: var(--paper);
+}
+:root[data-skin] .avatar-preview { background: radial-gradient(ellipse, var(--panel-bg, #fff), var(--panel-tint, var(--mint))); }
+:root[data-skin] .avatar-picker :is(.dress-groups [aria-pressed="true"],[data-save]) {
+  background: linear-gradient(var(--teal),var(--teal-dark));
+}
+:root[data-skin] .avatar-picker :is(.round,.turn,.pet-link) { color: var(--teal-dark); }
+:root[data-illustrated] :is(.correct .review-mark, .pv-detail .ok) { color: #08634a; }
+:root[data-illustrated] .correct .review-mark { background: #e5f2ec; }
+/* Leave game scenes, canvases and answer feedback intact. */
+:root[data-illustrated] #app > [data-museum] {
+  --pine: var(--teal);
+  --ink: inherit;
+  --muted: inherit;
+  --cream: var(--panel-tint);
+}
+:root[data-illustrated] :is(.playing24,.playing-park) #app > section {
+  --green: var(--teal);
+  --dark: var(--teal-dark);
+  --ink: inherit;
+  --gold: var(--banner-accent);
+}
+:root[data-illustrated] :is(.gomoku-game,.decor-aquarium) {
+  --teal: inherit;
+  --mint: inherit;
+}
+:root[data-illustrated] .habitat-nav { background: var(--mint); }
+:root[data-illustrated] body:not(:has(.practice-tabs,[data-tabs]:not([hidden]))) .site-header::before,
+:root[data-illustrated] body:not(:has(.practice-tabs,[data-tabs]:not([hidden]),.games-lobby,.practice-head)) .site-header::after {
+  display: none;
+}
+:root[data-illustrated] body:has(.games-lobby,.practice-head) .site-header::after {
+  right: 24%;
+  width: min(16%, 205px);
+}
+:root[data-illustrated] .think-hero {
+  background: linear-gradient(90deg, var(--banner-bg) 43%, transparent 67%),
+    var(--banner-art) right center / 54% 100% no-repeat var(--banner-bg);
+}
+@media (max-width: 1030px) {
+  :root[data-illustrated] .site-header::before,
+  :root[data-illustrated] .site-header::after { width: 18%; }
+  :root[data-illustrated] .hero {
+    background-image: linear-gradient(90deg, var(--banner-bg) 49%, transparent 60%), var(--banner-art);
+    background-size: 100% 100%, 64% 100%;
+  }
+  :root[data-illustrated] .think-hero {
+    background-image: linear-gradient(90deg, var(--banner-bg) 47%, transparent 70%), var(--banner-art);
+    background-size: 100% 100%, 49% 100%;
+  }
+}
+@media (max-width: 920px) {
+  :root[data-illustrated] body:has(.games-lobby,.practice-head) .site-header::after { display: none; }
+  :root[data-illustrated] .think-hero p { max-width: 82%; }
+}
+@media (max-width: 720px) {
+  :root[data-illustrated] .site-header::before,
+  :root[data-illustrated] .site-header::after { width: min(20%, 94px); top: 102%; }
+  :root[data-illustrated] .hero {
+    background: var(--banner-art) center bottom / 100% 212px no-repeat var(--banner-bg);
+  }
+}
+@media (max-width: 660px) {
+  :root[data-illustrated] .think-hero {
+    background-image: linear-gradient(90deg, var(--banner-bg) 54%, transparent 78%), var(--banner-art);
+    background-size: 100% 100%, 74% 100%;
+    background-position: center, right -13vw center;
+  }
+  :root[data-illustrated] .think-hero p { width: 58%; }
+  :root[data-illustrated] .think-hero button + span { display: block; margin: 12px 0 0; }
+  :root[data-illustrated] .think-pet { top: 24%; }
+}
+@media (min-width: 355px) and (max-width: 550px) {
+  :root[data-illustrated] .site-header::before,
+  :root[data-illustrated] .site-header::after {
+    width: min(19%, calc(50vw - 132px));
+    top: calc(100% + 14px);
+  }
+}
+@media (max-width: 354px) {
+  :root[data-illustrated] .site-header::before,
+  :root[data-illustrated] .site-header::after { display: none; }
+}

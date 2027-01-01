@@ -1,11 +1,5 @@
-export const SKINS={
- green:{name:'森林绿',main:'#12796b',dark:'#09584e',tint:'#e5f2ec',paper:'#f7faf5',ink:'#193f3a',muted:'#61786f',line:'#d8e6db'},
- pink:{name:'樱花粉',main:'#ad3e72',dark:'#812a53',tint:'#fbe6ef',paper:'#fff7fa',ink:'#54263c',muted:'#896375',line:'#efd5e0'},
- blue:{name:'天空蓝',main:'#216eb0',dark:'#174b80',tint:'#e1effb',paper:'#f6faff',ink:'#203c56',muted:'#60778d',line:'#d4e2f0'},
- yellow:{name:'阳光黄',main:'#906300',dark:'#684700',tint:'#fff1bc',paper:'#fffdf4',ink:'#4a3b1a',muted:'#807453',line:'#e9dfbd'},
- purple:{name:'星空紫',main:'#784bb1',dark:'#54307f',tint:'#efe6fc',paper:'#fbf8ff',ink:'#413052',muted:'#7b698c',line:'#e3d8ef'},
- red:{name:'珊瑚红',main:'#b74343',dark:'#853030',tint:'#fce5e3',paper:'#fff8f5',ink:'#572d2b',muted:'#8c6966',line:'#efd7d2'}
-};
+import {SKINS} from './skins.js';
+export {SKINS};
 export const PETS={
  fox:{name:'狐狸阿橙',nickname:'阿橙',row:0,effect:'暖阳闪光',stages:['林间幼崽','绿衣伙伴','森林探险家','太阳守护者'],accent:'#ec9246',spark:'✦'},
  rabbit:{name:'兔子朵朵',nickname:'朵朵',row:1,effect:'花瓣轻舞',stages:['软萌幼崽','花间伙伴','花园探险家','花园守护者'],accent:'#db74a3',spark:'❋'},
@@ -14,7 +8,7 @@ export const PETS={
 };
 export const LEVELS=[0,60,180,360];
 export const petId=id=>Object.hasOwn(PETS,id)?id:'fox';
-export function appearance(value){return {skin:Object.hasOwn(SKINS,value?.skin)?value.skin:'green',pet:petId(value?.pet)};}
+export function appearance(value){return {skin:typeof value?.skin==='string'&&Object.hasOwn(SKINS,value.skin)?value.skin:'green',pet:petId(value?.pet)};}
 export function progress(points=0){
  points=Number.isFinite(points)?Math.max(0,Math.floor(points)):0;
  let level=1;LEVELS.forEach((threshold,i)=>{if(points>=threshold)level=i+1;});

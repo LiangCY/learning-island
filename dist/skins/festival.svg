@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 840 400" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="moon" x2="0" y2="1">
+      <stop stop-color="#fff6c7"/><stop offset="1" stop-color="#ffbb56"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#99172a"/><stop offset=".68" stop-color="#df3622"/><stop offset="1" stop-color="#fea742"/>
+    </linearGradient>
+    <linearGradient id="mist"><stop stop-color="#99172a"/><stop offset=".36" stop-color="#aa1a22" stop-opacity="0"/></linearGradient>
+    <pattern id="tiles" patternUnits="userSpaceOnUse" width="40" height="20">
+      <path d="M-20 20a20 20 0 0 1 40 0 20 20 0 0 1 40 0M-14 20a14 14 0 0 1 28 0m12 0a14 14 0 0 1 28 0" stroke="#ffd281" stroke-width="1.8"/>
+    </pattern>
+    <linearGradient id="lacquer" x2="0" y2="1">
+      <stop stop-color="#6f1237"/><stop offset=".52" stop-color="#c71e27"/><stop offset="1" stop-color="#81133d"/>
+    </linearGradient>
+    <linearGradient id="roof" x2="0" y2="1">
+      <stop stop-color="#22424a"/><stop offset="1" stop-color="#207267"/>
+    </linearGradient>
+    <radialGradient id="silk">
+      <stop stop-color="#ffed94"/><stop offset=".58" stop-color="#ff9126"/><stop offset="1" stop-color="#d42c1c"/>
+    </radialGradient>
+    <g id="hanging">
+      <ellipse rx="18" ry="14" fill="url(#silk)" stroke="#ffe883" stroke-width="1.3"/>
+      <ellipse rx="11" ry="14" stroke="#db5225" stroke-width="1.6"/>
+      <path d="M-7-14H7M-7 14H7M0 16v13" stroke="#ffc14c" stroke-width="4"/>
+      <path d="M0 17v3" stroke="#b42120" stroke-width="6"/>
+    </g>
+    <g id="roofline">
+      <path d="M-68-10Q-34-5 0-39 34-5 68-10L49 7H-49Z" fill="url(#roof)" stroke="#ffc85f" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-58-5q58 14 116 0M-61-14q-13 8-15-7m137 7q13 8 15-7" stroke="#ffdb78" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-46-7Q-20-12 0-31 20-12 46-7" stroke="#39867b" stroke-width="5" stroke-dasharray="4 3"/>
+      <path d="M-54 10H54" stroke="#a52826" stroke-width="7"/>
+      <path d="M-54 10H54" stroke="#ffca66" stroke-width="4" stroke-dasharray="4 4"/>
+      <use xlink:href="#hanging" transform="translate(-50 22) scale(.55)"/>
+      <use xlink:href="#hanging" transform="translate(50 22) scale(.55)"/>
+    </g>
+    <g id="tower">
+      <path d="M-39 0V-74H39V0M-30-50V-127H30V-50" fill="url(#lacquer)" stroke="#ffc873" stroke-width="2"/>
+      <g fill="url(#moon)">
+        <path d="M-31-43h17v30h-17zm22 0H9v30H-9zm23 0h17v30H14zM-25-103h13v26h-13zm18 0H7v26H-7zm19 0h13v26H12Z"/>
+      </g>
+      <path d="M-31-35H31m-62 6H31M-25-96H25m-50 6H25M-39-10H39" stroke="#b42924" stroke-width="2"/>
+      <path d="M0-130v-37" stroke="#ffc252" stroke-width="3"/>
+      <path d="M0-177 6-168 0-162-6-168Z" fill="#ffe59a"/>
+      <circle cy="-157" r="5" fill="#ffdf87"/>
+      <use xlink:href="#roofline" transform="translate(0 -118) scale(.82)"/>
+      <use xlink:href="#roofline" transform="translate(0 -59)"/>
+    </g>
+    <g id="knot">
+      <g stroke="#d32f1b" stroke-width="5" stroke-linejoin="round" transform="rotate(45)">
+        <rect x="-16" y="-16" width="32" height="32" rx="3" fill="#ec4d1d"/>
+        <rect x="-24" y="-9" width="48" height="18" rx="7"/>
+        <rect x="-9" y="-24" width="18" height="48" rx="7"/>
+      </g>
+      <path d="M0-15 15 0 0 15-15 0Z" fill="#b51c20" stroke="#ffc348" stroke-width="2"/>
+      <path d="M-5-6l1 1M-7-3h4l-4 5m2-2v6m0-6 2 2M-1-6h7m-6 2h5v2H0zM-1 0h7v6h-7zM2.5 0v6M-1 3h7" stroke="#ffdd66" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M0 22v19" stroke="#b82726" stroke-width="3"/>
+      <circle cy="32" r="5" fill="#178270"/>
+      <path d="M-4 41H4L7 71Q0 77-7 71Z" fill="#dc3d20"/><path d="M0 41V73" stroke="#ff6f21" stroke-width="3"/>
+    </g>
+    <path id="spark" d="M0-11Q2-2 9 0 2 2 0 11-2 2-9 0-2-2 0-11Z" fill="#fff0b2"/>
+    <g id="rays" stroke-linecap="round">
+      <path d="M2-10 5-27M0-38v-28M15-35q9-26 26-27 M10-8 26-25" stroke="#ffc459" stroke-width="2.7"/>
+      <path d="M11-53 16-64M-2-78V-83M27-36l6-6" stroke="#ffe9a0" stroke-width="3"/>
+      <circle cx="38" cy="-52" r="2.7" fill="#ffeb8a"/>
+    </g>
+    <g id="firework">
+      <use xlink:href="#rays"/><use xlink:href="#rays" transform="rotate(45)"/><use xlink:href="#rays" transform="rotate(90)"/><use xlink:href="#rays" transform="rotate(135)"/>
+      <use xlink:href="#rays" transform="rotate(180)"/><use xlink:href="#rays" transform="rotate(225)"/><use xlink:href="#rays" transform="rotate(270)"/><use xlink:href="#rays" transform="rotate(315)"/>
+      <use xlink:href="#spark"/>
+    </g>
+    <path id="cloud" d="M0 13h174q23-1 23-12c0-14-20-12-20-4h-17c0-21-33-30-41-5h-5c-6-14-22-11-27 0H48q-4 0-4 4t4 4h83c12 0 10 9 2 9H0zm110 7h49v4h-49Z" fill="currentColor"/>
+    <path id="hill" d="M-38 405V374Q87 284 160 342T320 357Q425 301 520 349T713 313Q765 274 857 287V405Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h840v400H0z"/>
+  <circle cx="509" cy="213" r="186" stroke="#ffbe53" stroke-width="1.5" opacity=".78"/>
+  <circle cx="509" cy="213" r="174" fill="url(#moon)"/>
+  <path d="M48-15Q145 95 333 16T573-5Q755 66 895-5" stroke="#ffe4a3" stroke-width="2"/>
+  <path d="M48-15Q145 95 333 16T573-5Q755 66 895-5" stroke="#ffda78" stroke-width="6" stroke-linecap="round" stroke-dasharray=".5 20"/>
+  <path d="M279 36v54m52-74v42m411-29v22m54-31v68" stroke="#ffd454" stroke-width="2"/>
+  <use xlink:href="#hanging" transform="translate(279 91) scale(1.4)"/>
+  <use xlink:href="#hanging" transform="translate(331 59) scale(.75)"/>
+  <use xlink:href="#hanging" transform="translate(742 59) scale(.86)"/>
+  <use xlink:href="#hanging" transform="translate(796 104) scale(1.72)"/>
+  <path d="M521 0v99" stroke="#cf371d" stroke-width="3"/>
+  <circle cx="521" cy="58" r="7" fill="#20756b" stroke="#ffcd5a" stroke-width="2"/>
+  <use xlink:href="#knot" transform="translate(521 117) scale(1.18)"/>
+  <use xlink:href="#firework" transform="translate(660 99) scale(.66)"/>
+  <use xlink:href="#firework" transform="translate(181 87) scale(.69) rotate(-9)"/>
+  <use xlink:href="#firework" transform="translate(819 160) scale(.44)"/>
+  <g color="#ffd789" opacity=".82">
+    <use xlink:href="#cloud" transform="translate(239 166) scale(.65)"/>
+    <use xlink:href="#cloud" transform="translate(566 197) scale(1.17)"/>
+    <use xlink:href="#cloud" transform="translate(109 224) scale(.48)"/>
+    <use xlink:href="#cloud" transform="translate(280 46) scale(.29)"/>
+  </g>
+  <g fill="#e96327" stroke="#ffbc55" stroke-width="2">
+    <path d="M13 355Q69 296 141 308T291 241Q322 220 358 240T438 248Q472 216 515 250T670 256Q712 208 756 226T870 174V404H13Z"/>
+    <path fill="#c83221" d="M84 370Q124 253 233 300T399 296Q466 247 530 294T683 311Q746 271 793 277T839 238V403H84Z"/>
+  </g>
+  <use xlink:href="#tower" transform="translate(237 317) scale(.91)" color="#ad1826"/>
+  <use xlink:href="#tower" transform="translate(786 333) scale(.86)" color="#901831"/>
+  <use xlink:href="#tower" transform="translate(515 309) scale(.46)" color="#c83124"/>
+  <use xlink:href="#hill" fill="#971d2c" stroke="#ffba43" stroke-width="2" transform="translate(0 -24)"/>
+  <use xlink:href="#hill" fill="#bc292a" stroke="#ffba43" stroke-width="2"/>
+  <use xlink:href="#hill" fill="url(#tiles)" opacity=".32"/>
+  <use xlink:href="#spark" x="224" y="32"/><use xlink:href="#spark" x="309" y="106"/><use xlink:href="#spark" x="364" y="45"/>
+  <use xlink:href="#spark" x="570" y="22"/><use xlink:href="#spark" x="629" y="53"/><use xlink:href="#spark" x="787" y="77"/>
+  <use xlink:href="#spark" x="93" y="137"/><use xlink:href="#spark" x="144" y="269"/><use xlink:href="#spark" x="698" y="233"/>
+  <path fill="url(#mist)" d="M0 0h840v400H0z"/>
+</svg>

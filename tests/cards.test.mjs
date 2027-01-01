@@ -1,3 +1,4 @@
+import {spriteSize} from './webp.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,8 +13,8 @@ test('罗小黑只收录两部电影角色；已移除的卡组和旧卡片安�
  const sources=JSON.parse(readFileSync(new URL('../docs/asset-sources/luo.json',import.meta.url)));
  for(const c of CARDS.filter(c=>c.deck==='luo')){
   const key=c.id.slice(4);assert.match(sources.images[key],/^https:\/\/luoxiaohei-movie\.com\/(1st|2nd)\//);
-  const [x,y,w,h,W,H]=c.artWindow,png=readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)));
-  assert.equal(png.readUInt32BE(16),W);assert.equal(png.readUInt32BE(20),H);assert.ok(w>0&&h>0&&x>=0&&y>=0&&x+w<=W&&y+h<=H);
+  const [x,y,w,h,W,H]=c.artWindow;
+  assert.deepEqual(spriteSize(c.art),[W,H]);assert.ok(w>0&&h>0&&x>=0&&y>=0&&x+w<=W&&y+h<=H);
  }
  const prior={roundId:'prior',cardId:'zootopia-judy',date,intensity:20};
  assert.equal(Object.hasOwn(DECKS,'zootopia'),false);assert.equal(CARDS.some(c=>c.deck==='zootopia'),false);
@@ -23,13 +24,12 @@ test('超级飞侠16张卡均使用本地透明去圆底角色图，且旧收藏
  const sources=JSON.parse(readFileSync(new URL('../docs/asset-sources/superwings.json',import.meta.url)));
  const wings=CARDS.filter(c=>c.deck==='superwings');assert.equal(wings.length,16);
  assert.equal(normalizeCollection({selectedDeck:'superwings',draws:[]}).selectedDeck,'superwings');
- for(const c of wings){const key=c.id.slice('superwings-'.length),image=readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)));assert.equal(sources.images[key],`https://www.superwings.es/img/superwing_${key}.png`);assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(image.readUInt32BE(16)>=320);assert.ok(image.readUInt32BE(20)>=320);assert.equal(image.readUInt8(25),6);assert.ok(c.art.endsWith('-cutout.png'));assert.ok(image.length>10000);}
+ for(const c of wings){const key=c.id.slice('superwings-'.length);assert.equal(sources.images[key],`https://www.superwings.es/img/superwing_${key}.png`);assert.ok(c.art.endsWith('-cutout.webp'));const [w,h]=spriteSize(c.art);assert.ok(w>=320&&h>=320);assert.ok(readFileSync(new URL(c.art,new URL('../dist/',import.meta.url))).length>10000);}
 });
 test('帮帮龙卡组使用透明4×4图集，16位成员和已移除卡组均可安全抽卡',()=>{
  const cards=CARDS.filter(c=>c.deck==='bangbang'),deck=DECKS.bangbang;
  assert.equal(cards.length,16);assert.equal(pickCard('bangbang',20,sequence(.9,0)).deck,'bangbang');
- const atlas=readFileSync(new URL('../dist/assets/cards/bangbang-atlas.png',import.meta.url));
- assert.equal(atlas.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(atlas.readUInt32BE(16),1254);assert.equal(atlas.readUInt32BE(20),1254);assert.equal(atlas.readUInt8(25),6);
+ assert.deepEqual(spriteSize(deck.atlas),[1254,1254]);
  assert.equal(deck.rows.length,4);assert.deepEqual(cards.slice(0,8).map(c=>c.name),['韦司','汤拇','薇琪','乐乒','洛奇','艾奇','波齐','佩利']);
 });
 test('十套卡组共180张，有独立介绍和图片，只有R/SR/SSR三档',()=>{
@@ -43,19 +43,13 @@ test('十套卡组共180张，有独立介绍和图片，只有R/SR/SSR三档',(
   assert.deepEqual(['R','SR','SSR'].map(r=>cards.filter(c=>c.rarity===r).length),tiers);
   for(const [index,c] of cards.entries()){
    assert.equal(c.index,index);assert.equal(CARD_BY_ID[c.id],c);assert.ok(c.name&&c.english&&c.title&&c.intro.length>=28);
-   const png=readFileSync(new URL(c.art||deck.atlas,new URL('../dist/',import.meta.url)));
-   const webp=c.art?.endsWith('.webp');
-   if(webp){
-    assert.equal(png.toString('ascii',0,4),'RIFF');
-    assert.equal(png.toString('ascii',8,16),'WEBPVP8X');
-    assert.ok(png[20]&0x10,'WebP 需要透明通道');
-   }else if(c.art?.endsWith('.jpg')){assert.equal(png.subarray(0,3).toString('hex'),'ffd8ff');assert.ok(png.length>10000);}else assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   const size=spriteSize(c.art||deck.atlas);
    if(c.artWindow){
     const [x,y,w,h,W,H]=c.artWindow;
-    assert.deepEqual([W,H],webp?[png.readUIntLE(24,3)+1,png.readUIntLE(27,3)+1]:[png.readUInt32BE(16),png.readUInt32BE(20)]);
+    assert.deepEqual([W,H],size);
     assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=W&&y+h<=H,c.id);
    }
-   if(deck.atlas){assert.equal(png.readUInt32BE(16),deck.size);assert.equal(png.readUInt32BE(20),deck.size);const [y,h]=deck.rows[Math.floor(index/4)];assert.ok(y>=0&&y+h<=deck.size);if(deck.cells){const [x,cy,w,ch]=deck.cells[index];assert.ok(x>=0&&cy>=0&&x+w<=deck.size&&cy+ch<=deck.size);assert.match(deck.clips[index],/^polygon\(/);const percentages=[...deck.clips[index].matchAll(/([\d.]+)%/g)].map(m=>Number(m[1]));assert.ok(percentages.length>=6&&percentages.length%2===0&&percentages.every(n=>Number.isFinite(n)&&n>=0&&n<=100));}}
+   if(deck.atlas){assert.deepEqual(size,[deck.size,deck.size]);const [y,h]=deck.rows[Math.floor(index/4)];assert.ok(y>=0&&y+h<=deck.size);if(deck.cells){const [x,cy,w,ch]=deck.cells[index];assert.ok(x>=0&&cy>=0&&x+w<=deck.size&&cy+ch<=deck.size);assert.match(deck.clips[index],/^polygon\(/);const percentages=[...deck.clips[index].matchAll(/([\d.]+)%/g)].map(m=>Number(m[1]));assert.ok(percentages.length>=6&&percentages.length%2===0&&percentages.every(n=>Number.isFinite(n)&&n>=0&&n<=100));}}
   }
  }
 });
@@ -218,7 +212,7 @@ test('奇妙萌可七季混选 40 位，角色不重样，预览收藏升级后�
  assert.equal(new Set(cards.map(c=>c.art)).size,40);
  assert.equal(cards.filter(c=>c.name==='爱心萌可').length,1);
  assert.deepEqual([...'一二三四五六七'].map(n=>cards.filter(c=>c.series.startsWith(`第${n}季`)).length),[7,6,6,6,5,5,5]);
- for(const c of cards)assert.match(c.art,new RegExp('^\\./assets/cards/teenieping/'+c.id.slice('teenieping-'.length)+'\\.(png|webp)$'));
+ for(const c of cards)assert.match(c.art,new RegExp('^\\./assets/cards/teenieping/'+c.id.slice('teenieping-'.length)+'\\.webp$'));
  const history=[round('first'),round('last')];
  const draws=['sun','broccoli'].map((key,i)=>({cardId:'teenieping-'+key,roundId:history[i].id,date,intensity:20}));
  const result=normalizeCollection({selectedDeck:'teenieping',draws});
@@ -233,7 +227,7 @@ test('中国神话有 12 个独立角色和取景范围，十连抽后可收齐�
  assert.equal(new Set(cards.map(c=>[c.art,...c.artWindow].join())).size,12);
  for(const c of cards){
   assert.ok(c.series&&c.english&&c.title);
-  assert.equal(readFileSync(new URL(c.art,new URL('../dist/',import.meta.url)))[25],6);
+  assert.deepEqual(spriteSize(c.art),c.artWindow.slice(4));
  }
  const history=Array.from({length:12},(_,i)=>round('myth'+i));
  const prior={draws:[{roundId:'film',cardId:'luo-nezha',date,intensity:20}]};

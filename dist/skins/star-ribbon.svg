@@ -1,0 +1,22 @@
+<svg viewBox="0 0 288 150" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none">
+  <defs>
+    <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fffcbd"/><stop offset=".47" stop-color="#ffcb47"/><stop offset="1" stop-color="#f18031"/></linearGradient>
+    <g id="star" stroke-linejoin="round">
+      <path d="M0-19 6-6 21-5 10 5 13 20 0 12-13 20-10 5-21-5-6-6Z" fill="url(#gold)" stroke="#d27c23" stroke-width="2"/>
+      <path d="M0-17V1L-16-4l11-.5ZM16-4 0 1l10 16-2-13ZM0 1l-11 16 11-7Z" fill="#fff0a4"/>
+    </g>
+    <path id="flake" d="M0-21V21m-5-37 5 5 5-5m-10 32 5-5 5 5" stroke="#378ac3" stroke-width="3" stroke-linecap="round"/>
+    <g id="snow"><use xlink:href="#flake"/><use xlink:href="#flake" transform="rotate(60)"/><use xlink:href="#flake" transform="rotate(-60)"/></g>
+  </defs>
+  <path d="M14 11Q111 53 269 13M19 12Q127 81 266 14" stroke="#6d88cb" stroke-width="2.4"/>
+  <path d="M81 45v41m59-53v62m50-55v16m40-24v37M42 29v25" stroke="#7a91d0" stroke-width="2"/>
+  <use xlink:href="#star" transform="translate(42 55) rotate(-11) scale(.63)"/>
+  <use xlink:href="#star" transform="translate(140 101) rotate(9) scale(1.16)"/>
+  <use xlink:href="#star" transform="translate(230 71) rotate(-6) scale(.75)"/>
+  <use xlink:href="#snow" transform="translate(81 95) rotate(-7)"/>
+  <use xlink:href="#snow" transform="translate(190 65) rotate(12) scale(.73)"/>
+  <g fill="#5f55d6"><circle cx="15" cy="10" r="5"/><circle cx="116" cy="50" r="4"/><circle cx="267" cy="12" r="5"/><circle cx="169" cy="31" r="4"/></g>
+  <path stroke="#fa9c32" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 19" d="M33 18Q136 48 249 18"/>
+  <path stroke="#a463c6" stroke-width="5" d="M26 87q25-6 15 12-1 10 11 14m201-72q18 5 4 21-9 8 4 13"/>
+  <path stroke="#ff9065" stroke-width="6" d="m102 123 8 8m68-16 9-9m26 9 10 3m-108-43-6-9"/>
+</svg>

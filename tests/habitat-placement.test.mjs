@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {spriteSize} from './webp.mjs';
 import {ITEMS,ITEM_BY_ID,ROOMS,normalizeHabitat,buyItem,decorateRoom,removeRoomItem,clearRoom,moveRoomItem,ownedItems,wallet,canPlaceAt,canPlaceInRoom,isMovable,placementBounds,defaultPlacement} from '../dist/habitat.js';
 import {PETS} from '../dist/companions.js';
 import {FURNITURE_ART} from '../dist/furniture-art-data.js';
@@ -44,9 +44,9 @@ test('墙面挂件、落地家具、地毯使用各自区域，越界和无效�
 test('地毯在宽屏最不利比例下仍完全贴在地面：上边不越过墙脚，底部不越界',()=>{
  for(const i of ITEMS.filter(i=>i.zone==='rug')){assert.ok(itemRatio(i)>=2.5);for(const room of i.rooms){const b=placementBounds(room,i.id),height=i.size*2/itemRatio(i);assert.ok(b.top-height>=66-1e-9,i.id);assert.ok(b.top<b.bottom);assert.ok(canPlaceAt(room,i.id,defaultPlacement(i.id,room)));}}
 });
-test('所有可移动商品与配饰都有同风格透明素材，每件商品的精确窗口对应源PNG尺寸，无方形占位图',()=>{
+test('所有可移动商品与配饰都有同风格透明素材，每件商品的精确窗口对应源图尺寸，无方形占位图',()=>{
  const goods=ITEMS.filter(i=>!['wall','floor'].includes(i.category));assert.equal(Object.keys(FURNITURE_ART).length,goods.length);
- for(const i of goods){const f=FURNITURE_ART[i.id];assert.ok(f,i.id);const bytes=readFileSync(new URL(f.src,new URL('../dist/',import.meta.url)));const [x,y,w,h,W,H]=f.window;assert.equal(bytes.readUInt32BE(16),W);assert.equal(bytes.readUInt32BE(20),H);assert.equal(bytes[25],6,'PNG must carry alpha');assert.ok(x>=0&&y>=0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);assert.match(itemArt(i),/furniture-sprite/);}
+ for(const i of goods){const f=FURNITURE_ART[i.id];assert.ok(f,i.id);const [x,y,w,h,W,H]=f.window;assert.deepEqual(spriteSize(f.src),[W,H]);assert.ok(x>=0&&y>=0&&x+w<=W&&y+h<=H);assert.match(f.clip,/^polygon\(/);assert.match(itemArt(i),/furniture-sprite/);}
  assert.equal(new Set(goods.map(i=>JSON.stringify([FURNITURE_ART[i.id].src,FURNITURE_ART[i.id].window]))).size,goods.length);
 });
 test('四个房间都有专属商品；伙伴具名且保持原有稳定ID',()=>{

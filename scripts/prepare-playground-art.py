@@ -1,4 +1,4 @@
-"""Read connected alpha bounds for CSS sprites; original PNG pixels are untouched.
+"""Read connected alpha bounds for CSS sprites; original image pixels are untouched.
 
 Objects may cross the nominal atlas grid (long fins, leaves). Group separate
 components by their center cell, so these details are not cut at grid borders.
@@ -10,7 +10,7 @@ import json
 root=Path(__file__).resolve().parent.parent
 result={}
 for theme,cols,rows in [('garden',6,4),('aquarium',6,4),('expansion',6,4),('seafloor',2,1)]:
- im=Image.open(root/f'dist/assets/playgrounds/{theme}-atlas.png');W,H=im.size
+ im=Image.open(root/f'dist/assets/playgrounds/{theme}-atlas.webp');W,H=im.size
  raw=im.getchannel('A').tobytes();seen=bytearray(W*H);groups=[[] for _ in range(cols*rows)]
  for p,value in enumerate(raw):
   if seen[p] or value<60:continue

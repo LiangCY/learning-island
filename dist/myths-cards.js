@@ -15,5 +15,5 @@ export const myths=[
  ["shennong","神农","Shénnóng","神农尝百草","《淮南子·修务训》","传说神农走遍山野，辨认各种草木，还教大家看土地的干湿，种下五谷。路边不认识的植物，我们只观察，不放进嘴里。","mountains",648,649,605,585],
 ].map(([key,name,pinyin,title,series,intro,sheet,x,y,width,height])=>({
  key,name,english:pinyin,title,series,intro,
- art:`./assets/cards/myths-${sheet}.png`,artWindow:[x,y,width,height,1254,1254]
+ art:`./assets/cards/myths-${sheet}.webp`,artWindow:[x,y,width,height,1254,1254]
 }));

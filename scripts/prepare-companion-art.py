@@ -1,4 +1,4 @@
-"""Analyze alpha geometry for CSS windows only; PNG source pixels are unchanged."""
+"""Analyze alpha geometry for CSS windows only; source pixels are unchanged."""
 from pathlib import Path
 from collections import deque
 import importlib.util,json
@@ -26,18 +26,18 @@ def frames_for(target,expected,rows=2):
   clip='polygon('+','.join(f'{(px-x)/w*100:.3f}% {(py-y)/h*100:.3f}%' for px,py in audit.outline(pixels,W))+')'
   frames.append({'window':[x,y,w,h,W,H],'clip':clip})
  return frames
-species=frames_for(root/'dist/assets/companions/species-poses-v4.png',9,3)
+species=frames_for(root/'dist/assets/companions/species-poses-v4.webp',9,3)
 for id in ['fox','rabbit','panda','cat']:
- target=root/f'dist/assets/companions/{id}-v3.png'
+ target=root/f'dist/assets/companions/{id}-v3.webp'
  frames=frames_for(target,4)
  # The guardian rests in a grounded standing pose from the original atlas.
- guardian=frames_for(root/f'dist/assets/companions/{id}-v2.png',6)[5]
- guardian['src']=f'./assets/companions/{id}-v2.png'
+ guardian=frames_for(root/f'dist/assets/companions/{id}-v2.webp',6)[5]
+ guardian['src']=f'./assets/companions/{id}-v2.webp'
  if id!='fox':
   row=['rabbit','panda','cat'].index(id)
   frames[:3]=species[row*3:row*3+3]
-  for frame in frames[:3]:frame['src']='./assets/companions/species-poses-v4.png'
+  for frame in frames[:3]:frame['src']='./assets/companions/species-poses-v4.webp'
  frames[3]=guardian
- output[id]={'src':f'./assets/companions/{id}-v3.png','frames':frames}
+ output[id]={'src':f'./assets/companions/{id}-v3.webp','frames':frames}
  print(id,[f['window'][:4] for f in frames])
-(root/'dist/companion-art-data.js').write_text('// Read-only alpha analysis; source PNGs are unchanged.\nexport const COMPANION_ART='+json.dumps(output,separators=(',',':'))+';\n')
+(root/'dist/companion-art-data.js').write_text('// Read-only alpha analysis; source images are unchanged.\nexport const COMPANION_ART='+json.dumps(output,separators=(',',':'))+';\n')

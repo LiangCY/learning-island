@@ -1,4 +1,4 @@
-"""Read atlas alpha and generate CSS sampling windows/contours, without changing PNGs."""
+"""Read atlas alpha and generate CSS sampling windows/contours, without changing images."""
 from pathlib import Path
 from collections import deque, defaultdict
 import json, math
@@ -41,7 +41,7 @@ def outline(pixels,W):
  return simplify(points[:half+1])[:-1]+simplify(points[half:]+[points[0]])[:-1]
 
 def read_atlas(key):
- im=Image.open(ROOT/f'dist/assets/cards/{key}-atlas.png')
+ im=Image.open(ROOT/f'dist/assets/cards/{key}-atlas.webp')
  alpha=im.getchannel('A');W,H=im.size;raw=alpha.tobytes();seen=bytearray(W*H);parts=[]
  for p,v in enumerate(raw):
   if seen[p] or v<100:continue
@@ -69,7 +69,7 @@ def main():
  output={};report={}
  for key in ['bluey','peppa','digimon','pony','bangbang']:
   output[key],report[key]=read_atlas(key)
- (ROOT/'dist/atlas-art-windows.js').write_text('// Character-specific CSS sampling windows and alpha contours. Source PNGs are unchanged.\nexport const atlasArt='+json.dumps(output,separators=(',',':'))+';\n')
+ (ROOT/'dist/atlas-art-windows.js').write_text('// Character-specific CSS sampling windows and alpha contours. Source images are unchanged.\nexport const atlasArt='+json.dumps(output,separators=(',',':'))+';\n')
  (ROOT/'work').mkdir(exist_ok=True)
  (ROOT/'work/atlas-art-audit.json').write_text(json.dumps(report,indent=2)+'\n')
  print(json.dumps({k:{'cards':len(v),'windowsTouchingNeighbors':sum(s['neighborPixelsInWindow']>0 for s in v)} for k,v in report.items()}))

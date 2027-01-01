@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 840 400" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#19235e"/><stop offset=".25" stop-color="#283c91"/><stop offset=".47" stop-color="#534cb5"/>
+      <stop offset=".66" stop-color="#ba74c6"/><stop offset=".81" stop-color="#ffb388"/>
+    </linearGradient>
+    <linearGradient id="mist"><stop stop-color="#19235e"/><stop offset=".31" stop-color="#19235e" stop-opacity="0"/></linearGradient>
+    <linearGradient id="snow" x2=".25" y2="1"><stop stop-color="#fffef8"/><stop offset=".36" stop-color="#bbeaff"/><stop offset="1" stop-color="#81a7f2"/></linearGradient>
+    <radialGradient id="spark-light"><stop stop-color="#fffafa" stop-opacity=".6"/><stop offset=".33" stop-color="#ffbcee" stop-opacity=".22"/><stop offset="1" stop-color="#fff4d5" stop-opacity="0"/></radialGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#fffbc2"/><stop offset="1" stop-color="#ffa052"/></linearGradient>
+    <path id="twinkle" fill="currentColor" d="M0-14Q1-2 11 0 1 2 0 14-1 2-11 0-1-2 0-14"/>
+    <g id="stroke" stroke="currentColor" stroke-linecap="round">
+      <path d="M-6-82Q-18-45-8-23M-39-74Q-22-50-12-12M-40-38Q-25-34-9-8M-12-68Q-19-55-9-36" stroke-width="2.2" stroke-dasharray="14 6 2 6 3 1 2 6 4 9 2 1"/>
+      <path d="M-23-90Q-15-66-14-53M-37-53l5 9M-6-95l-1 4" stroke-width="3.6" stroke-dasharray="2 6"/>
+    </g>
+    <g id="half">
+      <use xlink:href="#stroke"/><use xlink:href="#stroke" transform="rotate(45)"/>
+      <use xlink:href="#stroke" transform="rotate(90)"/><use xlink:href="#stroke" transform="rotate(135)"/>
+    </g>
+    <g id="burst">
+      <circle r="102" fill="url(#spark-light)"/>
+      <use xlink:href="#half"/><use xlink:href="#half" transform="rotate(180)"/>
+      <g stroke="#fffce7" stroke-width="2.2" stroke-linecap="round">
+        <circle r="52" stroke-dasharray="1 11"/><circle r="80" stroke-dasharray="2 32"/><circle r="28" stroke-dasharray="1 4"/>
+      </g>
+      <use xlink:href="#twinkle" color="#ffffe2"/>
+    </g>
+    <pattern id="stars" width="193" height="110" patternUnits="userSpaceOnUse">
+      <g fill="#ecf9ff"><circle cx="29" cy="52" r="1.5"/><circle cx="134" cy="90" r="1.2"/><circle cx="72" cy="36" r="1.2"/><circle cx="61" cy="77" r="2.5"/><circle cx="163" cy="24" r="2"/></g>
+      <use xlink:href="#twinkle" transform="translate(123 34) scale(.38)" color="#a0f4ff"/>
+      <use xlink:href="#twinkle" transform="translate(41 98) scale(.52)" color="#ffe4b6"/>
+    </pattern>
+    <g id="house">
+      <path d="M-38 0V-48L0-84 38-48V0Z" fill="currentColor"/>
+      <path d="M-25 0v-65m50 0V0M-39-42h78" stroke="#253265" stroke-width="3" opacity=".58"/>
+      <path d="M17-54v-24h11v39" fill="currentColor"/>
+      <path d="M-41-47 0-80 41-47" stroke="#21345f" stroke-width="10"/>
+      <path d="M-41-49 0-84 41-49" stroke="url(#snow)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-20-4v-27h14v27zm26 0v-27h14v27Z" fill="url(#glass)"/>
+      <path d="M-13-32v30m26 0v-30m-35 14h45" stroke="#a96142" stroke-width="2"/>
+      <circle cy="-55" r="7" fill="#ffe39b"/>
+    </g>
+    <g id="fir">
+      <path d="M0-113C-7-90-13-78-25-70l13 1-21 32h13L-40-7Q0 7 40-7L21-39l12 1-22-31 14-1Q7-93 0-113" fill="#164977"/>
+      <path d="M0-116Q-9-93-27-73L0-82l23 10Q9-97 0-116M-16-60l-18 18 34-9 32 9-18-18-15-7zm-8 34-16 16Q-6-22 5-19l34 9-20-17-20-6Z" fill="url(#snow)"/>
+      <path d="M-29-24Q-11-21 23-43M-19-63 14-79" stroke="#ffdd73" stroke-width="4.7" stroke-linecap="round" stroke-dasharray=".8 12"/>
+    </g>
+    <g id="block">
+      <use xlink:href="#house" transform="translate(42 -12) scale(.9)" color="#9f507c"/>
+      <use xlink:href="#house" transform="translate(104 0) scale(.75)" color="#324b93"/>
+      <use xlink:href="#house" transform="translate(164 0) scale(.98)" color="#c46d69"/>
+      <use xlink:href="#fir" transform="translate(78) scale(.77)"/>
+      <use xlink:href="#fir" transform="translate(215) scale(.98)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h840v400H0z"/>
+  <path d="M108 182q174 57 404 12T881 89M416 88Q625 55 738 15" stroke="#a4fffa" stroke-width="9" opacity=".07"/>
+  <path d="M252 270Q453 152 585 196T888 96" stroke="#81e6e7" stroke-width="33" opacity=".09"/>
+  <path fill="url(#stars)" d="M0 0h840v324H0z"/>
+  <use xlink:href="#burst" transform="translate(545 97) scale(.94)" color="#ffcd6d"/>
+  <use xlink:href="#burst" transform="translate(151 103) scale(.72) rotate(-14)" color="#ffc1e0"/>
+  <use xlink:href="#burst" transform="translate(743 74) scale(.62) rotate(10)" color="#95fcff"/>
+  <use xlink:href="#burst" transform="translate(813 172) scale(.43)" color="#ffa9c9"/>
+  <use xlink:href="#twinkle" transform="translate(325 67)" color="#fffdbf"/>
+  <use xlink:href="#twinkle" transform="translate(688 143)" color="#ffeca8"/>
+  <use xlink:href="#twinkle" transform="translate(442 32) scale(.7)" color="#ffffff"/>
+  <use xlink:href="#twinkle" transform="translate(803 36) scale(.7)" color="#ffffff"/>
+  <g fill="#ffdc77">
+    <path d="m346 119 6-2 5 12-6 3zm91-47 7-4 6 12-7 4zm174-29 9-9 5 4-9 10zM178 192l6-4 5 8-6 4z"/>
+    <path d="M477 197q2 10-9 14-10 4 2 19l-5 4q-17-18-1-29 7-3 7-9Zm198-117q14 0 7 19-4 10 11 8l-2 6q-21 1-14-18 4-10-4-10Z"/>
+  </g>
+  <path d="M308 163q20 9 10 25-8 12 11 13m80-171q-14 2-17 13t-11 3m366 138q20-12 9 8-5 14 12 16" stroke="#ff8fbc" stroke-width="5"/>
+  <path d="M0 278 108 184l36 26 51-45 87 83 76-39 58 17 48-26 29 10 38-32 30 27 29-10 83 41 36-42 32 21 82-54 37 15v204H0Z" fill="#4656a8"/>
+  <path d="m123 198 19 10 53-43 62 57-46-21-14-14-10 18-17-5-18 18zm268 38 73-36 29 10 38-32 53 47-52-21-10 10-27 7-31-8zm314-5 88-71 47 15v20l-42-16-13 18-9-4z" fill="#c8d3ff"/>
+  <path d="M53 324Q41 246 145 231T338 263Q393 206 484 231T682 247Q782 184 859 223V400H53Z" fill="#252f71"/>
+  <use xlink:href="#block" transform="translate(38 317)"/>
+  <use xlink:href="#block" transform="translate(355 316) scale(.91)"/>
+  <use xlink:href="#block" transform="translate(608 313) scale(1.03)"/>
+  <use xlink:href="#fir" transform="translate(771 296) scale(.75)"/>
+  <path d="M0 318Q150 264 306 294T546 283Q667 233 840 304V400H0Z" fill="url(#snow)"/>
+  <path d="M0 337Q135 288 292 352T553 332Q658 299 840 331V400H0Z" fill="#b7dafa"/>
+  <path d="M0 351Q145 312 287 369T558 373Q697 320 840 350V400H0Z" fill="url(#snow)"/>
+  <path fill="url(#stars)" d="M0 252h840v148H0z"/>
+  <path fill="url(#mist)" d="M0 0h840v400H0z"/>
+</svg>

@@ -12,14 +12,14 @@ const generated=await offlineManifest();
 
 test('离线清单覆盖所有发布文件且版本对应当前内容，排除历史未发布素材',async()=>{
  assert.equal(await text('offline-manifest.js'),manifestSource(generated),'发布前运行 npm run prepare:pwa');
- for(const file of ['./','./app.js','./gomoku-worker.js','./backup.js','./poetry-data.js','./thinking.js','./thinking-bank.js','./thinking-ui.js','./quiz-ui.js','./thinking.css','./dino/museum.js'])assert.ok(generated.shell.includes(file),file);
- assert.ok(generated.assets.includes('./assets/companions/fox-v3.png'));
- assert.ok(generated.assets.includes('./twenty-four/island.png'));
+ for(const file of ['./','./app.js','./gomoku-worker.js','./backup.js','./poetry-data.js','./thinking.js','./thinking-bank.js','./thinking-ui.js','./quiz-ui.js','./thinking.css','./dino/museum.js','./avatar/model.js','./avatar/studio.js'])assert.ok(generated.shell.includes(file),file);
+ assert.ok(generated.assets.includes('./assets/companions/fox-v3.webp'));
+ assert.ok(generated.assets.includes('./twenty-four/island.webp'));
  assert.ok(!generated.shell.some(file=>/\.(png|svg|jpe?g|webp)$/i.test(file)&&!file.startsWith('./icons/')));
  assert.equal(generated.assets.filter(file=>file.startsWith('./assets/cards/teenieping/')).length,40);
  assert.ok(generated.assets.includes('./assets/cards/teenieping/silkyping.webp'));
  assert.ok(generated.shell.includes('./myths-cards.js'));
- for(const sheet of ['heroes','legends','mountains'])assert.ok(generated.assets.includes(`./assets/cards/myths-${sheet}.png`));
+ for(const sheet of ['heroes','legends','mountains'])assert.ok(generated.assets.includes(`./assets/cards/myths-${sheet}.webp`));
  assert.ok(!generated.assets.some(file=>file.startsWith('./assets/games/')||file.startsWith('./assets/cards/zootopia/')));
  for(const file of [...generated.shell,...generated.assets]){
   const bytes=await readFile(new URL(file==='./'?'index.html':file,dist));
@@ -240,7 +240,7 @@ test('已准备全部离线素材的设备，图片失败不阻塞代码更新�
 
 test('游戏大厅和浏览页面可更新，练习、单个游戏、拼图与考古需要等待',()=>{
  for(const view of ['home','cards','games','history','mistakes','poetry','thinking','english','pets'])assert.ok(updateSafe(view));
- for(const [view,params] of [['practice'],['poetry',{round:'test'}],['thinking',{round:'test'}],['games',{game:'twentyfour'}],
+ for(const [view,params] of [['avatar'],['practice'],['poetry',{round:'test'}],['thinking',{round:'test'}],['games',{game:'twentyfour'}],
   ['games',{game:'gomoku'}],['games',{tab:'studio'}],['games',{tab:'puzzle'}],['museum']])
   assert.equal(updateSafe(view,params),false);
 });

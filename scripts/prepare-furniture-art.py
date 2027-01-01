@@ -1,4 +1,4 @@
-"""Read source alpha to isolate CSS sprite windows; never edits PNG pixels."""
+"""Read source alpha to isolate CSS sprite windows; never edits image pixels."""
 from pathlib import Path
 from collections import deque
 import importlib.util,json
@@ -9,7 +9,7 @@ import sys
 source=sys.argv[1] if len(sys.argv)>1 else 'cozy-collection'
 rows=int(sys.argv[2]) if len(sys.argv)>2 else 4
 columns=int(sys.argv[3]) if len(sys.argv)>3 else 4
-im=Image.open(root/f'dist/assets/furniture/{source}.png');W,H=im.size;raw=im.getchannel('A').tobytes();seen=bytearray(W*H);parts=[]
+im=Image.open(root/f'dist/assets/furniture/{source}.webp');W,H=im.size;raw=im.getchannel('A').tobytes();seen=bytearray(W*H);parts=[]
 for p,v in enumerate(raw):
  if seen[p] or v<150:continue
  seen[p]=1;q=deque([p]);pixels=set()

@@ -592,19 +592,8 @@ function paintLinks(ctx, paths, visible, wide) {
   ctx.restore();
 }
 function makeTrain(steps) {
-  const [x, y] = routeCenter(steps[0]),
-    duration = steps.length * 0.54;
-  const d = steps
-    .map((n, i) => {
-      const [a, b] = routeCenter(n);
-      return (i ? 'L' : 'M') + (a - x) + ' ' + (b - y);
-    })
-    .join(' ');
-  // Mirror the train on left-going segments to keep wheels under the carriages.
-  const facing = steps
-    .slice(1)
-    .map((n, i) => (routeCenter(n)[0] < routeCenter(steps[i])[0] ? '1 -1' : '1 1'))
-    .join(';');
+  const points = steps.map(routeCenter);
+  const [x, y] = points[0];
   const train = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   train.dataset.train = 'yes';
   // Bound the SVG by its route so a browser cannot cull it when the first tile goes off screen.
@@ -612,8 +601,7 @@ function makeTrain(steps) {
     right = x,
     top = y,
     bottom = y;
-  for (const step of steps) {
-    const [a, b] = routeCenter(step);
+  for (const [a, b] of points) {
     left = Math.min(left, a - 44);
     right = Math.max(right, a + 44);
     top = Math.min(top, b - 44);
@@ -626,11 +614,7 @@ function makeTrain(steps) {
   train.innerHTML = ['#f26340', '#ffc349', '#3db6ad']
     .slice(0, Math.min(3, steps.length - 1))
     .map(
-      (color, i) => `<g>
- <animateMotion path="${d}" dur="${duration}s" begin="-${1 - i * 0.42}s" rotate="auto" repeatCount="indefinite"/>
- <g><animateTransform attributeName="transform" type="scale" calcMode="discrete" values="${facing}" dur="${duration}s" begin="-${
-        1 - i * 0.42
-      }s" repeatCount="indefinite"/>
+      (color, i) => `<g><g>
  <rect x="-14" y="-13" width="30" height="15" rx="4" stroke="#82472b" stroke-width="2" fill="${color}"/>
  <rect x="-13" y="-23" width="17" height="13" rx="3" fill="#ffecbd" stroke="#82472b" stroke-width="2"/>
  <rect x="-16" y="-26" width="23" height="5" rx="2" fill="${color}"/>
@@ -638,5 +622,19 @@ function makeTrain(steps) {
  ${i ? '' : '<path fill="#244d56" d="M7 -13V-22H5V-25H16V-22H14V-13Z"/>'}</g></g>`
     )
     .join('');
+  // Use the same timeline as the walkers. SVG motion can freeze after zooming.
+  const positions = points.map(([a, b]) => ({ transform: `translate(${a - x}px, ${b - y}px)` }));
+  const headings = points.slice(1).map(([a, b], i) => {
+    const dx = a - points[i][0],
+      dy = b - points[i][1];
+    // Mirror on left-going segments so the wheels always face down.
+    return { transform: `rotate(${Math.atan(dy / dx)}rad) scaleX(${Math.sign(dx)})` };
+  });
+  headings.push(headings[0]);
+  for (const [i, car] of [...train.children].entries()) {
+    const timing = { duration: steps.length * 540, delay: i * 420 - 1000, iterations: Infinity };
+    car.animate(positions, timing);
+    car.firstElementChild.animate(headings, { ...timing, easing: 'steps(' + (points.length - 1) + ', end)' });
+  }
   return train;
 }

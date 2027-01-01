@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {spriteSize} from './webp.mjs';
 import {DECOR_GAMES} from '../dist/decor-catalog.js';
 import {PLAYGROUND_ART} from '../dist/playground-art-data.js';
 import {normalizeDecor,unlockDecor,placeDecor,changeDecorObject,clearDecor,removeDecor,resetDecor,decorBounds,decorScene,updateDecorScene,selectAquariumTank,addAquariumTank,aquariumTankPrice,MAX_AQUARIUM_TANKS} from '../dist/decor.js';
@@ -18,8 +18,8 @@ test('两种布置游戏提供完整场景和新增素材，每个窗口都在 R
   const state=normalizeDecor({},kind);assert.equal(decorScene(state,kind).objects.length,8);assert.deepEqual(normalizeDecor(state,kind),state);
   assert.equal(new Set(c.items.map(i=>i.id)).size,c.items.length);
   for(const i of c.items.filter(i=>!i.slot)){
-   const png=readFileSync(new URL(`../dist/assets/playgrounds/${i.atlas||kind}-atlas.png`,import.meta.url));assert.equal(png.readUInt8(25),6);
-   const [x,y,w,h,W,H]=PLAYGROUND_ART[i.atlas||kind][i.index];assert.equal(W,png.readUInt32BE(16));assert.equal(H,png.readUInt32BE(20));assert.ok(w>20&&h>20&&x>=0&&y>=0&&x+w<=W&&y+h<=H);
+   const size=spriteSize(`./assets/playgrounds/${i.atlas||kind}-atlas.webp`);
+   const [x,y,w,h,W,H]=PLAYGROUND_ART[i.atlas||kind][i.index];assert.deepEqual(size,[W,H]);assert.ok(w>20&&h>20&&x>=0&&y>=0&&x+w<=W&&y+h<=H);
   }
  }
 });

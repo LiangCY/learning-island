@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-91 0 182 334" fill="none">
+  <defs>
+    <linearGradient id="wall" x2="1" y2=".3">
+      <stop stop-color="#425bb2"/><stop offset=".52" stop-color="#384893"/><stop offset="1" stop-color="#20335f"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".8" y2="1">
+      <stop stop-color="#fff1ac"/><stop offset=".33" stop-color="#ffe096"/><stop offset=".55" stop-color="#dc8a47"/><stop offset=".81" stop-color="#ffcd6b"/><stop offset="1" stop-color="#a94c2a"/>
+    </linearGradient>
+    <linearGradient id="snow" x2="0" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#d6f8ff"/><stop offset="1" stop-color="#94cbea"/></linearGradient>
+    <radialGradient id="dial"><stop stop-color="#fffef0"/><stop offset=".65" stop-color="#fff5b4"/><stop offset=".9" stop-color="#ffda6d"/><stop offset="1" stop-color="#ff9848"/></radialGradient>
+    <linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#ffc044"/><stop offset=".46" stop-color="#fff8bb"/><stop offset="1" stop-color="#ff9538"/></linearGradient>
+    <g id="window">
+      <path d="M-8 44V0a8 10 0 0 1 16 0v44Z" stroke="#976767" stroke-width="3" fill="url(#glass)"/>
+      <path d="M0-9v53m-8-30H8m-16 15H8" stroke="#bc774e" stroke-width="2"/>
+    </g>
+    <g id="tick" stroke="#922f25" stroke-linecap="round"><path d="M0-33v5" stroke-width="3"/><path d="m4-32-.2 1m3.2 0-.4 1m4.3 0-.4 1m3.4.1-.3 1" stroke-width="1.3"/></g>
+    <g id="ticks"><use xlink:href="#tick"/><use xlink:href="#tick" transform="rotate(30)"/><use xlink:href="#tick" transform="rotate(60)"/></g>
+    <g id="pine">
+      <path fill="#25477a" d="M-4 0v-24l-23 3 13-19-8 3 11-19-6 1L0-92l18 37-6-1 9 17-9-2 17 22-26-5V0"/>
+      <path fill="url(#snow)" d="M0-96q-4 12-17 33 0 8 16-1 6 5 16 4Q5-82 0-96m-13 42-10 14q9 3 23-5 28 12 18 2l-7-11q-12-5-24 0m-5 21-14 15q14 4 28-4 29 10 32 2l-12-12q-16-6-34-1"/>
+      <g fill="#ffdc7d"><circle cy="-75" r="2"/><circle cx="-11" cy="-47" r="3"/><circle cx="15" cy="-26" r="3"/></g>
+    </g>
+  </defs>
+  <path d="M-55 308V127H55v181Z" fill="url(#wall)" stroke="#121c5e" stroke-width="2"/>
+  <path d="M-57 140h12v162h-12zm102 0h12v162H45z" fill="#7288bd"/>
+  <path d="M-51 145v154M51 145v154" stroke="#ffc165" stroke-width="2.5" stroke-dasharray="2 4"/>
+  <use xlink:href="#window" y="240"/><use xlink:href="#window" x="-27" y="240"/><use xlink:href="#window" x="27" y="240"/>
+  <path d="M-60 215H60v7H-60zM-61 281H61v7H-61z" fill="url(#metal)"/>
+  <path d="M-63 216Q-35 203-16 211L58 210q10 0 5 7l-24 2-14-2-38 2-18-2-25 3q-11 0-7-4M-61 282q8-6 15-6h61q28-7 53 4l-18 5-31-2-72 3q-11-1-8-4" fill="url(#snow)"/>
+  <path d="M0 60V13" stroke="#ffdf88" stroke-width="3"/>
+  <path d="M-72 127Q-32 105-14 49H14Q32 105 72 127v7H-72z" fill="url(#wall)" stroke="url(#metal)" stroke-width="3"/>
+  <path d="M-11 46 -30 127H30L11 46Z" fill="#546cc0"/>
+  <path d="M-25 127 -7 52M25 127 7 52" stroke="#efae67" stroke-width="2"/>
+  <use xlink:href="#window" y="86" transform="translate(0 22) scale(.76)"/>
+  <path d="M-25 50 0 24 25 50Z" fill="#7889c7"/>
+  <path d="M-70 121Q-39 106-23 66l-3 20 17-8 5-14 6 18 11-4 8 12-2-21q25 47 54 52l-26 5-21-20-11 13-21-4-13 7-10-14-18 19Z" fill="url(#snow)"/>
+  <path d="M-73 127H73v9H-73zM-24 46h48v7h-48z" fill="url(#metal)"/>
+  <path d="M-78 129q-7-10 10-10l40 1q16-5 32-3l68 3q10 9 2 11l-8-1-4 12-4-14-44 2-12-3-32 3-26-1-3 11-5-10Zm56-82q-6-6 3-7H8q15-3 15 8Z" fill="url(#snow)"/>
+  <path d="m0 1 4 10 11 1-8 7 2 11-9-6-9 6 2-11-8-7 11-1Z" fill="url(#metal)" stroke="#ffec9f"/>
+  <g transform="translate(0 172)">
+    <circle r="45" fill="#25346d" stroke="#132556" stroke-width="3"/>
+    <circle r="41" fill="url(#dial)" stroke="url(#metal)" stroke-width="7"/>
+    <circle r="36" stroke="#964a30" stroke-width="1.6"/>
+    <use xlink:href="#ticks"/><use xlink:href="#ticks" transform="rotate(90)"/><use xlink:href="#ticks" transform="rotate(180)"/><use xlink:href="#ticks" transform="rotate(270)"/>
+    <path d="M0 6v-30M2 4-6-27" stroke="#512653" stroke-width="3.3" stroke-linecap="round"/>
+    <circle r="4" fill="#bd3b38" stroke="#eea03b" stroke-width="2"/>
+    <path d="M-35-29q24-27 65-9l-10 4-15-4-21 1-5 6Z" fill="url(#snow)"/>
+  </g>
+  <use xlink:href="#pine" transform="translate(-66 307) scale(.86)"/>
+  <use xlink:href="#pine" transform="translate(66 311) scale(.71)"/>
+  <path d="M-89 327Q-85 299-41 304q17-16 61-11 43-3 70 32-91 15-179 2" fill="url(#snow)"/>
+</svg>

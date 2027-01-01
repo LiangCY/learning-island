@@ -2,6 +2,7 @@
 export function enterMuseum({ app, params, go, sync, chime }) {
   const host = document.createElement('section');
   host.setAttribute('aria-label', '恐龙考古馆');
+  host.dataset.museum = '';
   app.replaceChildren(host);
   const root = host.attachShadow({ mode: 'open' });
   const controller = new AbortController();

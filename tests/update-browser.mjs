@@ -39,14 +39,14 @@ const server=createServer(async(req,res)=>{
     const copy=structuredClone(manifest);
     copy.hashes['./release.js']=digest(script);
     copy.revision=digest(script).slice(0,20);
-    if(current>0)copy.hashes['./twenty-four/island.png']=digest(Buffer.concat([await readFile(new URL('twenty-four/island.png',dist)),Buffer.from([current])]));
+    if(current>0)copy.hashes['./twenty-four/island.webp']=digest(Buffer.concat([await readFile(new URL('twenty-four/island.webp',dist)),Buffer.from([current])]));
     body=manifestSource(copy);
    }else if(file==='release.js'){
     if(current>0)await new Promise(resolve=>setTimeout(resolve,600));
     body=broken?'/* corrupt */':script;
    }else{
     body=await readFile(new URL(file,dist));
-    if(current>0&&file==='twenty-four/island.png'){
+    if(current>0&&file==='twenty-four/island.webp'){
      if(blockImages)await new Promise(resolve=>{releaseImage=resolve;});
      body=Buffer.concat([body,Buffer.from([current])]);
     }
@@ -139,7 +139,7 @@ try{
  await check(a);
  await a.locator(banner+' progress:visible').waitFor();
  await waiting(a);await waiting(b);
- assert.ok(!network.some(([n,f])=>n===1&&f==='twenty-four/island.png'));
+ assert.ok(!network.some(([n,f])=>n===1&&f==='twenty-four/island.webp'));
  if(process.env.PWA_SHOTS)await a.screenshot({path:process.env.PWA_SHOTS+'/notice.png'});
  await confirm(a);
  await Promise.all([version(a,1),version(b,1),version(c,1)]);

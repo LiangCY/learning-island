@@ -1,8 +1,9 @@
 import {normalizeGames} from './coloring.js';
 import {roomArtwork,hydrateFramedArt} from './art-wall-art.js';
 import {companionBehavior,PERSONALITIES} from './companion-personality.js';
-import {SKINS,PETS,LEVELS,growthFromHistory} from './companions.js';
-import {ROOMS,CATEGORIES,SHOP_TIERS,ITEMS,ITEM_BY_ID,SLOTS,WEAR_SLOTS,normalizeHabitat,ownedItems,wallet,coinRewards,buyItem,decorateRoom,equipItem,movePet,toggleWish,homeMilestones,positionPet,resetPositions,clampPosition,removeRoomItem,clearRoom,moveRoomItem,canPlaceInRoom,isMovable,placementBounds,canPlaceAt,clampItemPosition,defaultPlacement,ZONE_NAMES} from './habitat.js';
+import {SKINS,skinChoices} from './skins.js';
+import {PETS,LEVELS,growthFromHistory} from './companions.js';
+import {ROOMS,CATEGORIES,SHOP_TIERS,ITEMS,ITEM_BY_ID,ledger,SLOTS,WEAR_SLOTS,normalizeHabitat,ownedItems,wallet,coinRewards,buyItem,decorateRoom,equipItem,movePet,toggleWish,homeMilestones,positionPet,resetPositions,clampPosition,removeRoomItem,clearRoom,moveRoomItem,canPlaceInRoom,isMovable,placementBounds,canPlaceAt,clampItemPosition,defaultPlacement,ZONE_NAMES} from './habitat.js';
 import {objectArt,itemArt,itemRatio} from './habitat-art.js';
 import {companionArt} from './companion-art.js';
 
@@ -22,7 +23,7 @@ export function createHabitatUI({app,modal,storage,history,getOutfit,setOutfit,p
  },true);
  function render(){
   clearTimeout(moodTimer);const state=read(),coins=wallet(state,history()),outfit=getOutfit();
-  app.innerHTML=`<section class="page-intro habitat-intro"><div><div class="eyebrow"><span></span> A LITTLE HOME, A LOT OF LOVE</div><h1>把小小的努力，住成一个家。</h1><p>陪伙伴长大，也把喜欢的生活慢慢收集起来。</p></div><button class="wallet-button" id="open-wallet" aria-label="查看叶子币收支，余额 ${coins.balance}">${money(coins.balance)}<small>我的叶子币 ↗</small></button></section><nav class="habitat-nav" aria-label="伙伴小屋功能">${[['home','我们的小屋'],['growth','伙伴成长'],['wardrobe','装扮衣橱'],['shop','叶子商店'],['collection','收集手帐']].map(([key,name])=>badge(name,section===key,`data-habitat-section="${key}"`)).join('')}</nav><div id="habitat-content">${section==='home'?home(state):section==='growth'?growth(state):section==='wardrobe'?wardrobe(state):section==='shop'?shop(state):collection(state)}</div><details class="habitat-theme"><summary>小岛主题色 <span>${SKINS[outfit.skin].name}</span></summary><div class="skin-grid">${Object.entries(SKINS).map(([id,s])=>`<button class="skin-choice ${outfit.skin===id?'active':''}" data-skin="${id}" style="--swatch:${s.main};--swatch-bg:${s.tint}" aria-pressed="${outfit.skin===id}"><span>${outfit.skin===id?'✓':''}</span>${s.name}</button>`).join('')}</div></details><p class="local-note">成长积分让伙伴升级 · 叶子币购买好物 · 小屋和收藏自动保存在当前浏览器</p>`;
+  app.innerHTML=`<section class="page-intro habitat-intro"><div><div class="eyebrow"><span></span> A LITTLE HOME, A LOT OF LOVE</div><h1>把小小的努力，住成一个家。</h1><p>陪伙伴长大，也把喜欢的生活慢慢收集起来。</p></div><button class="wallet-button" id="open-wallet" aria-label="查看叶子币收支，余额 ${coins.balance}">${money(coins.balance)}<small>我的叶子币 ↗</small></button></section><nav class="habitat-nav" aria-label="伙伴小屋功能">${[['home','我们的小屋'],['growth','伙伴成长'],['wardrobe','装扮衣橱'],['shop','叶子商店'],['collection','收集手帐']].map(([key,name])=>badge(name,section===key,`data-habitat-section="${key}"`)).join('')}</nav><div id="habitat-content">${section==='home'?home(state):section==='growth'?growth(state):section==='wardrobe'?wardrobe(state):section==='shop'?shop(state):collection(state)}</div><details class="habitat-theme"><summary>小岛皮肤 <span>${SKINS[outfit.skin].name}</span></summary><div class="skin-grid">${skinChoices(outfit.skin)}</div></details><p class="local-note">成长积分让伙伴升级 · 叶子币购买好物 · 小屋和收藏自动保存在当前浏览器</p>`;
   bind(state);hydrateFramedArt(app,normalizeGames(storage.read('games',{}),history()).works);
   onRouteChange(routeParams());
  }
@@ -49,7 +50,7 @@ export function createHabitatUI({app,modal,storage,history,getOutfit,setOutfit,p
   document.querySelector('#close-shop-preview').onclick=()=>modal.close();document.querySelector('#purchase-item').onclick=()=>{if(owned){modal.close();useItem(id);return;}try{if(save(buyItem(storage.read('habitat',{}),history(),id))){modal.close();render();chime(true);toast(`已收藏「${item.name}」${accessory?'，去衣橱给伙伴戴上吧！':'，去小屋摆放吧！'}`);}}catch(e){toast(e.message);modal.close();render();}};
  }
  function showWallet(){const state=read(),w=wallet(state,history()),rewards=coinRewards(history()).filter(r=>r.total).reverse().slice(0,5);
-  modalContent(`<div class="wallet-details"><div class="eyebrow">LITTLE EFFORT, LITTLE TREASURES</div><h2>我的叶子币</h2><strong class="wallet-total">${money(w.balance)}</strong><div class="wallet-numbers"><span>累计获得 <b>${w.earned}</b></span><span>装扮花费 <b>${w.spent}</b></span></div><p>每填答 1 题获得 1 币。每轮填满 20 题额外获得 10 币，每日第一轮再加 10 币。24 点每答对一题，基础得 2 币，进阶得 3 币。</p><div class="wallet-ledger"><h3>最近的收获</h3>${rewards.map(r=>`<div><span>${new Date(r.date).toLocaleDateString('zh-CN')} · ${r.solved?'24 点 '+r.solved+' 题':'练习 '+r.base+' 题'}<small>${r.solved?'当日收获':'填答 +'+r.base}${r.completion?' · 完成奖励 +10':''}${r.daily?' · 今日首轮 +10':''}</small></span><strong>+${r.total}</strong></div>`).join('')}<div><span>欢迎入住小屋<small>每位探险家的第一份礼物</small></span><strong>+80</strong></div><h3>最近的收藏</h3>${state.purchases.slice(-5).reverse().map(p=>`<div><span>${ITEM_BY_ID[p.itemId].name}</span><strong>−${p.paid}</strong></div>`).join('')||'<p>还没有花费，去发现第一件心头好吧。</p>'}</div><button class="primary" id="close-wallet">收好我的叶子币</button></div>`);
+  modalContent(`<div class="wallet-details"><div class="eyebrow">LITTLE EFFORT, LITTLE TREASURES</div><h2>我的叶子币</h2><strong class="wallet-total">${money(w.balance)}</strong><div class="wallet-numbers"><span>累计获得 <b>${w.earned}</b></span><span>装扮花费 <b>${w.spent}</b></span></div><p>每填答 1 题获得 1 币。每轮填满 20 题额外获得 10 币，每日第一轮再加 10 币。24 点每答对一题，基础得 2 币，进阶得 3 币。</p><div class="wallet-ledger"><h3>最近的收获</h3>${rewards.map(r=>`<div><span>${new Date(r.date).toLocaleDateString('zh-CN')} · ${r.solved?'24 点 '+r.solved+' 题':'练习 '+r.base+' 题'}<small>${r.solved?'当日收获':'填答 +'+r.base}${r.completion?' · 完成奖励 +10':''}${r.daily?' · 今日首轮 +10':''}</small></span><strong>+${r.total}</strong></div>`).join('')}<div><span>欢迎入住小屋<small>每位探险家的第一份礼物</small></span><strong>+80</strong></div><h3>最近的收藏</h3>${state.purchases.slice(-5).reverse().map(p=>`<div><span>${ledger[p.itemId].name}</span><strong>−${p.paid}</strong></div>`).join('')||'<p>还没有花费，去发现第一件心头好吧。</p>'}</div><button class="primary" id="close-wallet">收好我的叶子币</button></div>`);
   document.querySelector('#close-wallet').onclick=()=>modal.close();
  }
  function useItem(id){const item=ITEM_BY_ID[id];if(item.category==='accessory'){section='wardrobe';wearSlot=item.slot;}else{section='home';slot=item.category;if(!canPlaceInRoom(id,room))room=item.rooms[0];selectedItem=null;arranging=true;}render();}
@@ -105,7 +106,7 @@ export function createHabitatUI({app,modal,storage,history,getOutfit,setOutfit,p
   app.querySelectorAll('[data-decorate]').forEach(b=>b.onclick=()=>{selectedItem=isMovable(b.dataset.decorate)?b.dataset.decorate:null;arranging=true;mutate(()=>decorateRoom(storage.read('habitat',{}),history(),room,b.dataset.decorate),'已摆放，可以拖动调整位置');app.querySelector('.house-panel .room-scene')?.scrollIntoView({block:'center',behavior:'instant'});if(selectedItem)app.querySelector(`[data-room-object="${selectedItem}"]`)?.focus({preventScroll:true});});
   app.querySelectorAll('[data-resident-room]').forEach(s=>s.onchange=()=>mutate(()=>movePet(storage.read('habitat',{}),history(),s.dataset.residentRoom,s.value)));
   bindDragging(state);app.querySelector('#reset-room-positions')?.addEventListener('click',()=>mutate(()=>resetPositions(storage.read('habitat',{}),history(),room),'已恢复整齐站位'));
-  app.querySelectorAll('[data-companion]').forEach(b=>b.onclick=()=>{setOutfit({...getOutfit(),pet:b.dataset.companion});previewLevel=null;render();});
+  app.querySelectorAll('[data-companion]').forEach(b=>b.onclick=()=>{setOutfit({pet:b.dataset.companion});previewLevel=null;render();});
   app.querySelectorAll('[data-evolution]').forEach(b=>b.onclick=()=>{previewLevel=+b.dataset.evolution;render();});
   app.querySelectorAll('[data-pet-action]').forEach(b=>b.onclick=()=>react(getOutfit().pet,b.dataset.petAction));
   app.querySelectorAll('[data-wear-slot]').forEach(b=>b.onclick=()=>{wearSlot=b.dataset.wearSlot;render();});
@@ -115,7 +116,10 @@ export function createHabitatUI({app,modal,storage,history,getOutfit,setOutfit,p
   app.querySelectorAll('[data-item-preview]').forEach(b=>b.onclick=()=>showItem(b.dataset.itemPreview));
   app.querySelectorAll('[data-use-item]').forEach(b=>b.onclick=()=>useItem(b.dataset.useItem));
   app.querySelectorAll('[data-wish]').forEach(b=>b.onclick=()=>mutate(()=>toggleWish(storage.read('habitat',{}),history(),b.dataset.wish)));
-  app.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{setOutfit({...getOutfit(),skin:b.dataset.skin});render();});
+  app.querySelector('.habitat-theme').onclick=e=>{
+   const button=e.target.closest('button[data-skin]');
+   if(button)setOutfit({skin:button.dataset.skin});
+  };
   app.querySelector('#wishlist-filter')?.addEventListener('click',()=>{wishesOnly=!wishesOnly;render();});
   app.querySelector('#open-wallet').onclick=showWallet;
   app.querySelector('#habitat-practice')?.addEventListener('click',practice);app.querySelector('#shop-practice')?.addEventListener('click',practice);
