@@ -8,6 +8,8 @@ import {
   upgrades,
   index,
   newPark,
+  markActive,
+  settleOffline,
   validPark,
   applyAction,
   planPath,
@@ -29,6 +31,32 @@ import { createBackup, restoreBackup, parseBackup } from '../dist/backup.js';
 import { GAME_REGISTRY } from '../dist/game-catalog.js';
 import { createGamePlatform } from '../dist/game-platform.js';
 const act = (s, type, values = {}) => applyAction(s, { type, rev: s.revision, ...values });
+test('小小游乐园 · 离线每满 10 分钟 1 枚，20 小时封顶，旧存档、空园和回拨不发币', () => {
+  const now = 1800000000000, minute = 60000;
+  const original = newPark(), first = settleOffline(original, now);
+  assert.deepEqual(first, { ...original, lastActiveAt: now });
+  assert.equal(total(first.lots), 8);
+  assert.deepEqual(settleOffline(first, now - minute), first);
+  assert.equal(settleOffline(first, now + 10 * minute - 1).cash, first.cash);
+  assert.equal(settleOffline(first, now + 10 * minute).cash, first.cash + 1);
+  assert.equal(settleOffline(first, now + 8 * 60 * minute).cash, first.cash + 48);
+  assert.equal(settleOffline(first, now + 20 * 60 * minute - 1).cash, first.cash + 119);
+  assert.equal(settleOffline(first, now + 20 * 60 * minute).cash, first.cash + 120);
+  const leave = markActive(first, now + 60 * minute);
+  assert.equal(settleOffline(leave, now + 61 * minute).cash, first.cash);
+  const later = now + 30 * 24 * 60 * minute;
+  const paid = settleOffline(first, later);
+  assert.equal(paid.cash, first.cash + 120);
+  assert.equal(paid.revision, first.revision + 1);
+  assert.deepEqual(settleOffline(paid, later), paid);
+  const empty = { ...first, lots: { [index(107, 12)]: { id: 'flowers' } } };
+  assert.equal(settleOffline(empty, later).cash, first.cash);
+  const expanded = act(first, 'upgrade', { k: index(103, 11) });
+  assert.equal(settleOffline(expanded, later).cash, expanded.cash + 120);
+  assert.equal(validPark({ ...first, lastActiveAt: -1 }), false);
+  assert.deepEqual(normalizePark({ ...first, lastActiveAt: 'bad' }), original);
+  assert.throws(() => settleOffline({ ...first, cash: Number.MAX_SAFE_INTEGER }, later), /数值过大/);
+});
 test('小小游乐园 · 开局两项游乐设备，自留空地足够直接建超大过山车', () => {
   const s = newPark();
   assert.deepEqual(
@@ -190,6 +218,10 @@ test('小小游乐园 · 共享存档、冲突保护、备份往返及无效地�
   const update = () => game.update((s) => applyAction(s, { type: 'land', tiles: [index(80, 30)], rev: 0 }));
   await update();
   await assert.rejects(update(), /其他窗口/);
+  const arrived = await game.update((s) => settleOffline(s, 1800000000000));
+  const reopen = () => game.update((s) => settleOffline(s, arrived.lastActiveAt + 3600000));
+  await Promise.all([reopen(), reopen()]);
+  assert.equal(game.read().cash, arrived.cash + 6);
   assert.deepEqual(game.wallet(), balance);
   assert.deepEqual({ ...db.games.modules, park: null }, { ...before.modules, park: null });
   const memory = () => {

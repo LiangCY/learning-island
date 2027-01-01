@@ -33,7 +33,11 @@ import {
   pay,
   total,
   cost,
-  applyAction
+  applyAction,
+  markActive,
+  settleOffline,
+  OFFLINE_MINUTES,
+  OFFLINE_HOURS
 } from './state.js';
 import { project, inverse, center, atCell, rectCells, overview, createMap } from './map.js';
 import { art, colored, icon, portrait, paintDefs, palettes, p, oval, vec, colors } from './art.js';
@@ -136,13 +140,77 @@ export function createParkUI({ app, game, go, isActive }) {
     $('cash').textContent = state.cash;
     render(rebuild);
   }
+  function sync(data) {
+    if (data.revision === state.revision) return;
+    // A payout from another tab doesn't move anything. Keep the in-progress edit.
+    if (
+      data.cash > state.cash &&
+      ['land', 'paths', 'lots', 'climate'].every(
+        (key) => JSON.stringify(data[key]) === JSON.stringify(state[key])
+      )
+    ) {
+      state = data;
+      tick = 0;
+      $('cash').textContent = state.cash;
+      if (route) routeBar();
+      else if (select) selectBar();
+      else if (preview) placement();
+      if (sheet.open) {
+        const tab = sheet.querySelector('.tabs .primary');
+        const compare = sheet.querySelector('[data-do^="upgrade "]');
+        const balance = sheet.querySelector('.head .chip');
+        if (tab) {
+          const top = sheet.scrollTop;
+          const [, k, category] = tab.dataset.do.split(' ');
+          shop(+k, +category);
+          sheet.scrollTop = top;
+        } else if (compare) previewUpgrade(+compare.dataset.do.split(' ')[1]);
+        else if (balance) balance.outerHTML = chip(state.cash);
+      }
+      return;
+    }
+    sheet.close();
+    state = data;
+    cancel();
+    refresh();
+    toast('已同步其他窗口的乐园进度');
+  }
+  // Keep the arrival time until the credit and timestamp are saved together.
+  let arrival = 0;
+  function resume() {
+    if (document.hidden) return;
+    arrival ||= Date.now();
+    if (!saving) commit({ type: 'resume' });
+  }
+  function checkpoint() {
+    if (arrival || !opened) return;
+    const now = Date.now();
+    // A closed tab may not finish saving. Each regular payout also records activity.
+    game.update((latest) => markActive(latest, now)).catch(err => {
+      if (isActive()) toast(err.message);
+    });
+  }
   async function commit(action) {
     if (saving) return false;
     saving = true;
     host.inert = true;
     try {
       const rev = state.revision;
-      const updated = await game.update((latest) => applyAction(latest, { ...action, rev }));
+      const now = Date.now();
+      if (arrival) {
+        let earned;
+        const updated = await game.update((latest) => {
+          const next = settleOffline(latest, arrival);
+          earned = next.cash - latest.cash;
+          return next;
+        });
+        arrival = 0;
+        if (!isActive()) return false;
+        sync(updated);
+        if (earned) toast(`离线营业赚了 ${earned} 枚乐园币，已到账！`);
+        if (action.type === 'resume') return true;
+      }
+      const updated = await game.update((latest) => markActive(applyAction(latest, { ...action, rev }), now));
       if (!isActive()) return false;
       state = updated;
       if (action.type === 'collect') $('cash').textContent = state.cash;
@@ -329,7 +397,8 @@ export function createParkUI({ app, game, go, isActive }) {
       '我的游乐园',
       `<div class="detail"><b>陆地 ${
         land.size
-      } 格</b><b>浅海 ${sea} 格</b><b>每轮收入 ${profit} 枚</b></div><p>地图营业时每 20 秒收一次币。附近 4 格内有小摊、景观、餐厅，各多赚 1 枚。</p><div class="summary">${titles
+      } 格</b><b>浅海 ${sea} 格</b><b>每轮收入 ${profit} 枚</b></div><p>地图营业时每 20 秒收一次币。附近 4 格内有小摊、景观、餐厅，各多赚 1 枚。</p>
+      <p>园里有赚钱的设施，离开后每满 ${OFFLINE_MINUTES} 分钟赚 1 枚乐园币。每次最多算 ${OFFLINE_HOURS} 小时（${OFFLINE_HOURS * 60 / OFFLINE_MINUTES} 枚），回来时自动到账。</p><div class="summary">${titles
         .map(
           (name, i) =>
             `<div>${art(catalog[i][0])}${name} × ${all.filter((it) => category(it.id) === i).length}</div>`
@@ -986,22 +1055,18 @@ export function createParkUI({ app, game, go, isActive }) {
   $('money').onclick = $('album').onclick = stats;
   $('help').onclick = help;
   let tick = 0,
+    pausedTicks = 0,
     interval;
   async function incomeTick() {
-    if (
-      !isActive() ||
-      sheet.open ||
-      saving ||
-      drag ||
-      pinch ||
-      draft ||
-      route ||
-      preview ||
-      select ||
-      document.hidden ||
-      !profit
-    )
+    if (!isActive() || saving || document.hidden || !profit) return;
+    if (sheet.open || drag || pinch || draft || route || preview || select) {
+      // A long edit in a visible window is still time spent in the park.
+      if (++pausedTicks === 60) {
+        pausedTicks = 0;
+        checkpoint();
+      }
       return;
+    }
     if (++tick < 20) return;
     tick = 0;
     const amount = profit;
@@ -1024,6 +1089,8 @@ export function createParkUI({ app, game, go, isActive }) {
       home();
       refresh();
       observer.observe(view);
+      resume();
+      document.addEventListener('visibilitychange', () => (document.hidden ? checkpoint() : resume()), { signal });
       interval = setInterval(incomeTick, 1000);
       window.addEventListener(
         'keydown',
@@ -1046,40 +1113,7 @@ export function createParkUI({ app, game, go, isActive }) {
         'storage',
         (e) => {
           if (e.key !== 'math-island-v1:games' || saving || !isActive()) return;
-          const data = game.read();
-          if (data.revision === state.revision) return;
-          // A payout from another tab doesn't move anything. Keep the in-progress edit.
-          if (
-            data.cash > state.cash &&
-            ['land', 'paths', 'lots', 'climate'].every(
-              (key) => JSON.stringify(data[key]) === JSON.stringify(state[key])
-            )
-          ) {
-            state = data;
-            tick = 0;
-            $('cash').textContent = state.cash;
-            if (route) routeBar();
-            else if (select) selectBar();
-            else if (preview) placement();
-            if (sheet.open) {
-              const tab = sheet.querySelector('.tabs .primary');
-              const compare = sheet.querySelector('[data-do^="upgrade "]');
-              const balance = sheet.querySelector('.head .chip');
-              if (tab) {
-                const top = sheet.scrollTop;
-                const [, k, category] = tab.dataset.do.split(' ');
-                shop(+k, +category);
-                sheet.scrollTop = top;
-              } else if (compare) previewUpgrade(+compare.dataset.do.split(' ')[1]);
-              else if (balance) balance.outerHTML = chip(state.cash);
-            }
-            return;
-          }
-          sheet.close();
-          state = data;
-          cancel();
-          refresh();
-          toast('已同步其他窗口的乐园进度');
+          sync(game.read());
         },
         { signal }
       );
@@ -1087,6 +1121,7 @@ export function createParkUI({ app, game, go, isActive }) {
     routeParams: () => ({}),
     beforeLeave: () => !saving,
     dispose() {
+      if (!document.hidden) checkpoint();
       events.abort();
       observer.disconnect();
       clearInterval(interval);

@@ -240,6 +240,7 @@ function normalizePark(data) {
     version: 1,
     revision: data.revision,
     cash: data.cash,
+    ...(Number.isSafeInteger(data.lastActiveAt) && data.lastActiveAt > 0 ? { lastActiveAt: data.lastActiveAt } : {}),
     climate: climate(data.climate),
     land: [...land],
     lots,
@@ -266,6 +267,7 @@ function validPark(data) {
   if (data.paths && Object.keys(data.paths).length !== Object.keys(clean.paths).length) return false;
   return (
     data.cash === clean.cash &&
+    data.lastActiveAt === clean.lastActiveAt &&
     data.revision === clean.revision &&
     data.land.length === clean.land.length &&
     data.land.every((n, i) => n === clean.land[i]) &&
@@ -311,6 +313,23 @@ function pay(k, it, bonuses) {
 function total(lots) {
   const bonuses = coverage(lots);
   return Object.entries(lots).reduce((sum, [k, it]) => sum + pay(+k, it, bonuses), 0);
+}
+export const OFFLINE_MINUTES = 10,
+  OFFLINE_HOURS = 20;
+export function markActive(state, now) {
+  return { ...state, lastActiveAt: Math.max(state.lastActiveAt || 0, now) };
+}
+export function settleOffline(state, now) {
+  const elapsed = Math.min(now - (state.lastActiveAt ?? now), OFFLINE_HOURS * 3600000);
+  const coins = Math.floor(elapsed / (OFFLINE_MINUTES * 60000));
+  const next = markActive(state, now);
+  if (coins > 0 && Object.values(state.lots).some((it) => isRide(it.id))) {
+    if (!Number.isSafeInteger(state.cash + coins) || !Number.isSafeInteger(state.revision + 1))
+      throw Error('乐园存档数值过大，无法结算。');
+    next.cash += coins;
+    next.revision++;
+  }
+  return next;
 }
 export const upgrades = {
   wheel: ['星月摩天轮', '双环灯带、星月轮心和十二间新座舱'],

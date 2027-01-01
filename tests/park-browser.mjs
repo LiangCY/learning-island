@@ -263,7 +263,9 @@ try {
   await tap('[data-open-game=park]');
   await page.reload();
   await page.locator('#lines').waitFor();
-  assert.deepEqual(await read(), state);
+  const reloaded = await read();
+  assert.ok(reloaded.lastActiveAt >= state.lastActiveAt);
+  assert.deepEqual(reloaded, { ...state, lastActiveAt: reloaded.lastActiveAt });
   assert.equal(await page.locator('#cash').innerText(), String(state.cash));
   console.log('save/reenter/reload OK');
   await tap('#newRide');
@@ -405,6 +407,16 @@ try {
   await page.locator('[aria-label="双塔跳楼机"]').waitFor();
   await shot('phone-min-zoom');
   assert.equal(await page.locator('.building').count(), 6);
+  const beforeExit = await read();
+  await tap('#leave');
+  await page.locator('[data-open-game=park]').waitFor();
+  await page.clock.setFixedTime(beforeExit.lastActiveAt + 24 * 3600000);
+  await tap('[data-open-game=park]');
+  await page.locator('#notice').filter({ hasText: '120 枚乐园币' }).waitFor();
+  assert.equal((await read()).cash, beforeExit.cash + 120);
+  await page.reload();
+  await page.locator('#cash').waitFor();
+  assert.equal((await read()).cash, beforeExit.cash + 120);
   assert.deepEqual(errors, []);
   console.log('PASS');
 } finally {
